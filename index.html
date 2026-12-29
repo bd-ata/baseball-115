@@ -250,6 +250,11 @@
   }
   .hidden { display: none !important; }
   a { color: var(--blue); font-weight: 900; }
+  .video-stage {
+    width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 16px; overflow: hidden; display: block;
+    object-fit: cover; box-shadow: 0 6px 20px rgba(13,44,82,.25);
+  }
 </style>
 </head>
 <body>
@@ -261,6 +266,33 @@
     <span id="livePill" class="pill host-only" style="margin-left:auto">還沒開始播</span>
     <span id="nowClock" class="pill" style="font-size:18px;color:var(--ink)">--:--</span>
   </div>
+
+  <!-- 內建中文攝影機拍攝頁（?mode=cam） -->
+  <section class="cam-only hidden" id="camPageSection" style="margin-top:10px">
+    <h2 style="margin-bottom:10px"><span class="badge">🎥</span>現場攝影機拍攝端</h2>
+    <video id="camPreviewVideo" class="video-stage" autoplay muted playsinline webkit-playsinline></video>
+    <div class="row" style="margin-top:12px">
+      <button class="live" id="btnCamStart" style="font-size:19px;padding:15px">🎥 開始拍攝並傳送畫面</button>
+    </div>
+    <div class="row row2">
+      <button class="ghost" id="btnCamFlip" style="font-size:15px">🔄 切換前／後鏡頭</button>
+      <button class="ghost" id="btnCamAudio" style="font-size:15px">🎤 現場收音：開</button>
+    </div>
+    <div id="camPageStatus"></div>
+    <p class="hint" style="margin:10px 0 0;font-size:13px">💡 建議將手機橫放架在腳架上，畫面會自動以 16:9 傳回主控台；拍攝時請保持螢幕開啟。</p>
+  </section>
+
+  <!-- 內建中文家長觀眾觀看頁（?mode=watch） -->
+  <section class="watch-only hidden" id="watchPageSection" style="margin-top:10px">
+    <h2 style="margin-bottom:10px"><span class="badge">📺</span>現場直播觀看</h2>
+    <video id="watchVideo" class="video-stage" autoplay muted playsinline webkit-playsinline controls></video>
+    <div class="row row3" style="margin-top:12px">
+      <button class="accent" id="btnWatchUnmute" style="font-size:16px">🔊 開啟聲音</button>
+      <button class="primary" id="btnWatchFullscreen" style="font-size:16px">⛶ 全螢幕觀看</button>
+      <button class="ghost" id="btnWatchReconnect" style="font-size:15px">🔄 重新連線</button>
+    </div>
+    <div id="watchPageStatus"></div>
+  </section>
 
   <!-- 房間資訊列（主控台顯示） -->
   <div class="room-bar host-only" id="roomBar">
@@ -303,68 +335,16 @@
   </div>
 
   <!-- 畫面場景切換（主控台＋遙控器皆可用） -->
-  <div class="chips" id="sceneChips" role="group" aria-label="切換畫面"></div>
+  <div class="chips score-only" id="sceneChips" role="group" aria-label="切換畫面"></div>
 
-  <!-- 步驟 1：連攝影機（僅主控台顯示） -->
-  <section class="host-only">
-    <h2><span class="badge" id="badge1">1</span>連攝影機</h2>
-    <ol class="hint" style="margin:4px 0;padding-left:22px">
-      <li>先按「接收畫面」，等它顯示已連上伺服器</li>
-      <li>按「複製攝影機連結」或「📱 攝影機 QR Code」，讓拍攝手機掃碼打開</li>
-      <li>手機允許相機後，點 <strong>Start</strong> 開始拍，畫面就會進來</li>
-    </ol>
-    <div class="row row3">
-      <button class="primary" id="btnReceive" style="font-size:17px">接收畫面</button>
-      <button class="ghost" id="btnCopyCam" style="font-size:16px">複製攝影機連結</button>
-      <button class="ghost" id="btnQrCam" style="font-size:16px">📱 攝影機 QR Code</button>
-    </div>
-    <div class="row">
-      <button class="ghost" id="btnLocal">或用這台電腦自己的攝影機拍</button>
-    </div>
-    <div class="qr-panel" id="qrCamPanel">
-      <strong>請用「負責拍攝的手機」掃描此 QR Code</strong>
-      <div id="qrCamImg"></div>
-      <div class="qr-url" id="qrCamUrl"></div>
-    </div>
-    <div id="camStatus"></div>
-  </section>
-
-  <!-- 步驟 2：改比分、班級、隊色、壘包（主控台＋遙控器共用，雙向即時同步） -->
-  <section>
+  <!-- 即時控分區：移到畫面正下方，一邊看直播預覽一邊改比分與壘包最順手！ -->
+  <section class="score-only" style="margin-top:10px">
     <h2>
-      <span class="badge" id="badge2">2</span>
+      <span class="badge" id="badge2">⚾</span>
       <span id="step2Title">改比分、班級、隊色、壘包</span>
     </h2>
 
-    <!-- 主控台專屬：手機遠端計分同步區 -->
-    <div class="sync-box host-only" id="remoteShareBox">
-      <div class="sync-head">
-        <div>
-          <strong style="font-size:16px">📱 跨裝置「手機計分遙控器」即時同步</strong>
-          <div class="hint" id="hostSyncText" style="margin-top:2px">正在連線同步伺服器…</div>
-        </div>
-        <button class="ghost" id="btnHostResync" style="padding:7px 12px;min-height:36px;font-size:13px">🔄 重連同步</button>
-      </div>
-      <div class="row row3" style="margin-top:10px">
-        <button class="success" id="btnCopyRemote" style="font-size:15px">複製計分員連結</button>
-        <button class="accent" id="btnQrRemote" style="font-size:15px">📱 計分手機 QR Code</button>
-        <button class="ghost" id="btnTestRemoteTab" style="font-size:14px">開新分頁測試同步</button>
-      </div>
-      <div class="qr-panel" id="qrRemotePanel">
-        <strong>請「場邊計分老師／裁判」用手機掃描</strong>
-        <div class="hint" style="font-size:13px;margin-top:4px">掃完免安裝 App，改比分、隊色、壘包會即時同步到這台電腦的直播畫面！</div>
-        <div id="qrRemoteImg"></div>
-        <div class="qr-url" id="qrRemoteUrl"></div>
-      </div>
-      <div id="fileProtoWarn" class="warn hidden">
-        ⚠️ 目前是用本機檔案（<code>file://</code>）打開：同一台電腦可按「開新分頁測試同步」；若要讓<strong>另一支手機</strong>掃碼遙控，上傳到 <strong>GitHub Pages（https:// 網址）</strong>就能直接掃碼使用！
-      </div>
-    </div>
-
-    <label for="titleInput">賽事名稱</label>
-    <input type="text" id="titleInput" maxlength="44">
-
-    <div class="teams" id="teamsGrid">
+    <div class="teams" id="teamsGrid" style="margin-top:6px">
       <!-- 左隊卡片 -->
       <div class="team" id="teamACard">
         <div>
@@ -426,14 +406,22 @@
     <label>局數／節數</label>
     <div class="chips" id="inningChips"></div>
 
-    <label for="bannerInput">下方橫幅文字（留空就不顯示）</label>
-    <input type="text" id="bannerInput" maxlength="60" placeholder="例如：冠軍戰、下一場 五年1班 對 五年4班">
-
-    <div class="chips" style="margin-top:12px">
+    <div class="chips" style="margin-top:10px">
       <button class="chip" id="btnSwap">⇄ 左右交換</button>
       <button class="chip" id="btnUndo">↩ 復原上一步</button>
       <button class="chip" id="btnReset">🔄 新的一場（歸零）</button>
       <button class="chip host-only" id="btnMic">🎤 麥克風 關</button>
+    </div>
+
+    <div class="row row2" style="margin-top:6px">
+      <div>
+        <label for="titleInput" style="margin-top:6px">賽事名稱</label>
+        <input type="text" id="titleInput" maxlength="44">
+      </div>
+      <div>
+        <label for="bannerInput" style="margin-top:6px">下方橫幅文字（留空就不顯示）</label>
+        <input type="text" id="bannerInput" maxlength="60" placeholder="例如：冠軍戰、下一場 五年1班 對 五年4班">
+      </div>
     </div>
 
     <!-- 彈性自訂賽事面板（預設收合） -->
@@ -461,11 +449,65 @@
         </div>
       </div>
     </details>
+
+    <!-- 主控台專屬：手機遠端計分同步區（放控分區下方，不擋住比分與畫面） -->
+    <div class="sync-box host-only" id="remoteShareBox" style="margin-top:12px;margin-bottom:0">
+      <div class="sync-head">
+        <div>
+          <strong style="font-size:15px">📱 跨裝置「手機計分遙控器」即時同步</strong>
+          <div class="hint" id="hostSyncText" style="margin-top:2px">正在連線同步伺服器…</div>
+        </div>
+        <button class="ghost" id="btnHostResync" style="padding:7px 12px;min-height:36px;font-size:13px">🔄 重連同步</button>
+      </div>
+      <div class="row row3" style="margin-top:10px">
+        <button class="success" id="btnCopyRemote" style="font-size:15px">複製計分員連結</button>
+        <button class="accent" id="btnQrRemote" style="font-size:15px">📱 計分手機 QR Code</button>
+        <button class="ghost" id="btnTestRemoteTab" style="font-size:14px">開新分頁測試同步</button>
+      </div>
+      <div class="qr-panel" id="qrRemotePanel">
+        <strong>請「場邊計分老師／裁判」用手機掃描</strong>
+        <div class="hint" style="font-size:13px;margin-top:4px">掃完免安裝 App，改比分、隊色、壘包會即時同步到這台主控台的直播畫面！</div>
+        <div id="qrRemoteImg"></div>
+        <div class="qr-url" id="qrRemoteUrl"></div>
+      </div>
+      <div id="fileProtoWarn" class="warn hidden">
+        ⚠️ 目前是用本機檔案（<code>file://</code>）打開：同一台裝置可按「開新分頁測試同步」；若要讓<strong>另一支手機</strong>掃碼遙控，上傳到 <strong>GitHub Pages（https:// 網址）</strong>就能直接掃碼使用！
+      </div>
+    </div>
   </section>
 
-  <!-- 步驟 3：分享直播與錄影（僅主控台顯示，已移除 YouTube／Meshcast） -->
+  <!-- 步驟 1：連攝影機（僅主控台顯示） -->
   <section class="host-only">
-    <h2><span class="badge" id="badge3">3</span>分享直播與錄影下載</h2>
+    <h2><span class="badge" id="badge1">1</span>連攝影機</h2>
+    <ol class="hint" style="margin:4px 0;padding-left:22px">
+      <li>按「接收畫面」（或直接按「📱 攝影機 QR Code」也會自動開始等待接收）</li>
+      <li>用負責拍攝的手機掃描 QR Code 或打開連結，點「<strong>🎥 開始拍攝並傳送畫面</strong>」</li>
+      <li>畫面進來後會自動顯示在最上方 16:9 預覽框裡！</li>
+    </ol>
+    <div class="row row3">
+      <button class="primary" id="btnReceive" style="font-size:17px">接收畫面</button>
+      <button class="ghost" id="btnCopyCam" style="font-size:16px">複製攝影機連結</button>
+      <button class="ghost" id="btnQrCam" style="font-size:16px">📱 攝影機 QR Code</button>
+    </div>
+    <div class="row row2">
+      <button class="ghost" id="btnLocal">或用這台裝置自己的攝影機拍</button>
+      <button class="ghost hidden" id="btnLocalFlip">🔄 切換這台的前／後鏡頭</button>
+    </div>
+    <div class="qr-panel" id="qrCamPanel">
+      <strong>請用「負責拍攝的手機」掃描此 QR Code</strong>
+      <div class="hint" style="font-size:13px;margin-top:4px">掃完會開啟全中文攝影機頁，點「開始拍攝並傳送畫面」即可！</div>
+      <div id="qrCamImg"></div>
+      <div class="qr-url" id="qrCamUrl"></div>
+      <div style="margin-top:8px">
+        <button class="ghost" id="btnCopyCamVdoBackup" style="font-size:13px;padding:6px 12px;min-height:34px">改複製 VDO.Ninja 備用攝影機連結</button>
+      </div>
+    </div>
+    <div id="camStatus"></div>
+  </section>
+
+  <!-- 步驟 2：分享直播與錄影（僅主控台顯示） -->
+  <section class="host-only">
+    <h2><span class="badge" id="badge3">2</span>分享直播與錄影下載</h2>
     <p class="hint" style="margin:4px 0">按「開始分享」後，把觀眾連結或 QR Code 傳給家長，點開就能直接看現場轉播＋即時比分。</p>
     <div class="row row3">
       <button class="live" id="btnPublish" style="font-size:17px">開始分享</button>
@@ -476,21 +518,24 @@
       <strong>家長掃描即可觀看直播</strong>
       <div id="qrViewImg"></div>
       <div class="qr-url" id="qrViewUrl"></div>
+      <div style="margin-top:8px">
+        <button class="ghost" id="btnCopyViewVdoBackup" style="font-size:13px;padding:6px 12px;min-height:34px">改複製 VDO.Ninja 備用觀眾連結</button>
+      </div>
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="primary" id="btnRecord" style="font-size:16px">🎬 開始錄影（停止後直接下載影片檔）</button>
+      <button class="primary" id="btnRecord" style="font-size:16px">🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）</button>
     </div>
-    <p class="hint" style="margin:6px 0 0;font-size:13px">💡 錄影會在電腦本機直接把「現場畫面＋分數壘包＋聲音」存成 <code>.webm</code> 影片檔；可一邊分享一邊錄，也可以不分享單獨錄影。</p>
+    <p class="hint" style="margin:6px 0 0;font-size:13px">💡 會自動優先存成 <code>.mp4</code> 影片檔（iPad Safari 停止後可點「存到照片／分享」或存進「檔案 → 下載項目」）。用 iPad mini 錄影建議每場（約 15～20 分鐘）按一次停止存檔，避免記憶體過滿。</p>
     <div id="outStatus"></div>
   </section>
 
-  <p class="hint" style="margin-top:14px;font-size:13px">
+  <p class="hint host-only" style="margin-top:14px;font-size:13px">
     🔒 安全提示：每次開啟都會在您的瀏覽器自動產生隨機房間代號，程式碼內不含任何個人帳密或固定房間。請勿把「攝影機連結」或「計分員連結」公開貼給家長，觀眾只需給「觀眾連結」即可。
   </p>
 </main>
 
-<video id="remoteVideo" muted playsinline style="display:none"></video>
-<video id="localVideo" muted playsinline style="display:none"></video>
+<video id="remoteVideo" autoplay muted playsinline webkit-playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1"></video>
+<video id="localVideo" autoplay muted playsinline webkit-playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1"></video>
 
 <script>
 "use strict";
@@ -533,7 +578,11 @@ var HOSTS = [
 ];
 
 var params = new URLSearchParams(window.location.search);
-var IS_REMOTE = params.get("mode") === "remote";
+var PAGE_MODE = params.get("mode") || "host";
+var IS_REMOTE = PAGE_MODE === "remote";
+var IS_CAM = PAGE_MODE === "cam";
+var IS_WATCH = PAGE_MODE === "watch";
+var IS_HOST = !IS_REMOTE && !IS_CAM && !IS_WATCH;
 var MY_ID = "dev_" + Math.random().toString(36).slice(2, 10);
 
 function randToken(len) {
@@ -546,16 +595,18 @@ function randToken(len) {
 function initConfig() {
   var roomFromUrl = (params.get("room") || "").replace(/[^a-zA-Z0-9_-]/g, "");
   var syncFromUrl = (params.get("sync") || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  var camFromUrl  = (params.get("cam")  || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  var progFromUrl = (params.get("prog") || "").replace(/[^a-zA-Z0-9_-]/g, "");
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem("leleball_cfg_v2") || "null"); } catch (e) {}
 
   var room = roomFromUrl || (saved && saved.room) || ("live_" + randToken(8));
-  var camId = (saved && saved.room === room && saved.camStreamId) || ("cam_" + randToken(8));
-  var progId = (saved && saved.room === room && saved.programStreamId) || ("prog_" + randToken(8));
+  var camId = camFromUrl || (saved && saved.room === room && saved.camStreamId) || ("cam_" + randToken(8));
+  var progId = progFromUrl || (saved && saved.room === room && saved.programStreamId) || ("prog_" + randToken(8));
   var syncId = syncFromUrl || (saved && saved.room === room && saved.syncStreamId) || ("sync_" + randToken(8));
 
   var cfg = { room: room, camStreamId: camId, programStreamId: progId, syncStreamId: syncId };
-  if (!IS_REMOTE) {
+  if (IS_HOST) {
     try { localStorage.setItem("leleball_cfg_v2", JSON.stringify(cfg)); } catch (e) {}
     if (!roomFromUrl && window.location.protocol !== "file:") {
       try {
@@ -611,14 +662,17 @@ var signalIdx = Number(params.get("host")) === 1 ? 1 : 0;
 var syncHostIdx = signalIdx;
 
 /* 影音與分享／錄影變數（僅主控台使用） */
+var IS_IPAD_OR_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 var viewClient = null, publishClient = null;
 var remoteStream = null, localStream = null, activeSource = "remote";
 var publishLive = false, recording = false;
-var recordStartTs = 0, recordTimer = null;
+var recordStartTs = 0, recordTimer = null, recordedBytes = 0;
 var micOn = false;
 var audioCtx = null, audioDest = null, gains = {};
 var programStream = null;
 var recorder = null, recordChunks = [];
+var wakeLockSentinel = null;
 
 /* 跨裝置同步變數 */
 var syncClient = null;
@@ -667,15 +721,35 @@ function getActiveBaseColor() {
 /* =========================================================
  * 1. 連結產生器 & 複製 & QR Code
  * ========================================================= */
-function pushUrl() {
-  var u = "https://vdo.ninja/?push=" + encodeURIComponent(CFG.camStreamId) + "&room=" + encodeURIComponent(CFG.room);
+function vdoPushUrl() {
+  var u = "https://vdo.ninja/?push=" + encodeURIComponent(CFG.camStreamId) + "&room=" + encodeURIComponent(CFG.room) + "&password=false";
   if (HOSTS[signalIdx].wss2) u += "&wss2=" + encodeURIComponent(HOSTS[signalIdx].wss2);
   return u;
 }
-function viewUrl() {
-  var u = "https://vdo.ninja/?view=" + encodeURIComponent(CFG.programStreamId) + "&room=" + encodeURIComponent(CFG.room) + "&cleanoutput";
+function vdoViewUrl() {
+  var u = "https://vdo.ninja/?view=" + encodeURIComponent(CFG.programStreamId) + "&room=" + encodeURIComponent(CFG.room) + "&password=false&cleanoutput";
   if (HOSTS[signalIdx].wss2) u += "&wss2=" + encodeURIComponent(HOSTS[signalIdx].wss2);
   return u;
+}
+function pushUrl() {
+  if (window.location.protocol === "file:") return vdoPushUrl();
+  var base = window.location.href.split("?")[0].split("#")[0];
+  var q = new URLSearchParams();
+  q.set("mode", "cam");
+  q.set("room", CFG.room);
+  q.set("cam", CFG.camStreamId);
+  q.set("host", String(signalIdx));
+  return base + "?" + q.toString();
+}
+function viewUrl() {
+  if (window.location.protocol === "file:") return vdoViewUrl();
+  var base = window.location.href.split("?")[0].split("#")[0];
+  var q = new URLSearchParams();
+  q.set("mode", "watch");
+  q.set("room", CFG.room);
+  q.set("prog", CFG.programStreamId);
+  q.set("host", String(signalIdx));
+  return base + "?" + q.toString();
 }
 function remoteControlUrl() {
   var base = window.location.href.split("?")[0].split("#")[0];
@@ -1214,6 +1288,7 @@ async function startSyncEngine() {
     var hi = tryOrder[idx];
     var client = new window.VDONinjaSDK({
       salt: "vdo.ninja",
+      password: false,
       label: IS_REMOTE ? "計分遙控器" : "直播主控台",
       host: HOSTS[hi].host
     });
@@ -1260,7 +1335,7 @@ async function startSyncEngine() {
 
     try {
       await withTimeout(client.connect(), 9000);
-      await client.joinRoom({ room: CFG.room });
+      await client.joinRoom({ room: CFG.room, password: false });
       if (!IS_REMOTE) {
         await client.announce({ streamID: CFG.syncStreamId, label: "score_host" });
       } else {
@@ -1284,7 +1359,7 @@ async function startSyncEngine() {
 setInterval(function () {
   if (IS_REMOTE) {
     if (syncConnected) sendRemoteHello();
-  } else {
+  } else if (IS_HOST) {
     updateSyncStatusUI();
   }
 }, 8000);
@@ -1391,12 +1466,41 @@ document.querySelectorAll("[data-preset]").forEach(function (btn) {
 });
 
 /* =========================================================
- * 6. 主控台專屬：音訊、攝影機、分享直播、錄影下載、QR Code
+ * 6. 主控台專屬：音訊、螢幕防休眠、攝影機、分享直播、MP4 錄影下載、QR Code
  * ========================================================= */
+async function syncWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  try {
+    if (publishLive || recording) {
+      if (!wakeLockSentinel) {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", function () { wakeLockSentinel = null; });
+      }
+    } else if (wakeLockSentinel) {
+      await wakeLockSentinel.release();
+      wakeLockSentinel = null;
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && !IS_REMOTE && (publishLive || recording)) {
+    syncWakeLock();
+  }
+});
+
 function ensureAudio() {
   if (audioCtx) { audioCtx.resume(); return; }
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   audioDest = audioCtx.createMediaStreamDestination();
+  // 無聲保活訊號：確保 iPadOS Safari 在尚未開麥克風時也能正常錄製 MP4 音軌不卡住
+  try {
+    var osc = audioCtx.createOscillator();
+    var silentGain = audioCtx.createGain();
+    silentGain.gain.value = 0;
+    osc.connect(silentGain);
+    silentGain.connect(audioDest);
+    osc.start();
+  } catch (e) {}
   if (remoteStream) attachAudio("remote", remoteStream, 0.9);
   if (localStream) attachAudio("local", localStream, micOn ? 0.9 : 0);
 }
@@ -1418,7 +1522,7 @@ function ensureProgramStream() {
   return programStream;
 }
 
-if (!IS_REMOTE) {
+if (IS_HOST) {
   $("roomCodeText").textContent = CFG.room;
   if (window.location.protocol === "file:") {
     $("fileProtoWarn").classList.remove("hidden");
@@ -1445,12 +1549,18 @@ if (!IS_REMOTE) {
     window.open(remoteControlUrl(), "_blank");
   });
 
-  // 步驟 1：攝影機
+  // 步驟 1：攝影機接收（修正 password:false + 自動重試 + 支援內建中文拍攝頁與 VDO.Ninja）
+  var camRetryTimer = null;
+  var camHasVideo = false;
+  var localFacing = "environment";
+
   $("btnReceive").addEventListener("click", function () {
     if (viewClient) { disconnectRemoteCam(); return; }
     connectRemoteCam();
   });
   function disconnectRemoteCam() {
+    clearInterval(camRetryTimer); camRetryTimer = null;
+    camHasVideo = false;
     var c = viewClient; viewClient = null;
     if (remoteStream) remoteStream.getTracks().forEach(function (t) { t.stop(); });
     remoteStream = null;
@@ -1464,36 +1574,89 @@ if (!IS_REMOTE) {
     setStatus("camStatus", "", "");
     ensureAudio();
     try { await loadSdk(); }
-    catch (e) { setStatus("camStatus", "連線程式載入失敗，請確認這台電腦有網路，再按一次「接收畫面」。", "err"); return; }
+    catch (e) { setStatus("camStatus", "連線程式載入失敗，請確認這台裝置有網路，再按一次「接收畫面」。", "err"); return; }
     var btn = $("btnReceive");
+    camHasVideo = false;
+    clearInterval(camRetryTimer); camRetryTimer = null;
+
     for (var i = 0; i < HOSTS.length; i++) {
       btn.textContent = i === 0 ? "連接中…" : "換備用伺服器連接中…";
-      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", label: "直播台", host: HOSTS[i].host });
-      var stream = new MediaStream();
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: "直播台", host: HOSTS[i].host });
+      var fallbackStream = new MediaStream();
+
+      function attachIncomingVideo(streamObj) {
+        var v = $("remoteVideo");
+        v.muted = true;
+        v.srcObject = streamObj;
+        v.play().catch(function () {});
+        remoteStream = streamObj;
+        activeSource = "remote";
+        camHasVideo = true;
+        clearInterval(camRetryTimer); camRetryTimer = null;
+        btn.textContent = "攝影機已連線（點此中斷）";
+        $("badge1").className = "badge done"; $("badge1").textContent = "✓";
+        var updateRes = function () {
+          var resText = (v.videoWidth > 0) ? ("（" + v.videoWidth + "×" + v.videoHeight + "）") : "";
+          setStatus("camStatus", "🟢 攝影機畫面進來了 ✓" + resText + " 現在就可以改比分、分享或錄影！", "ok");
+        };
+        updateRes();
+        v.onloadedmetadata = updateRes;
+      }
+
       client.on("track", function (e) {
-        var track = e.detail.track;
-        stream.addTrack(track);
-        track.addEventListener("ended", function () { stream.removeTrack(track); });
+        var track = e && e.detail && e.detail.track;
+        if (!track) return;
+        var srcStream = (e.detail.streams && e.detail.streams[0]) ? e.detail.streams[0] : fallbackStream;
+        if (srcStream === fallbackStream) {
+          fallbackStream.addTrack(track);
+          track.addEventListener("ended", function () { fallbackStream.removeTrack(track); });
+        }
         if (track.kind === "video") {
-          var v = $("remoteVideo"); v.srcObject = stream; v.play().catch(function () {});
-          activeSource = "remote";
-          btn.textContent = "攝影機已連線（點此中斷）";
-          $("badge1").className = "badge done"; $("badge1").textContent = "✓";
-          setStatus("camStatus", "攝影機畫面進來了 ✓ 把畫面切到「比賽中」，就可以分享或錄影了。", "ok");
-        } else {
-          attachAudio("remote", stream, 0.9);
+          attachIncomingVideo(srcStream);
+        } else if (track.kind === "audio") {
+          attachAudio("remote", srcStream, 0.9);
         }
       });
+
+      function tryPullCam(reason) {
+        if (!viewClient || viewClient !== client || camHasVideo) return;
+        client.view(CFG.camStreamId, { audio: true, video: true, label: "直播台" }).catch(function () {});
+      }
+
+      client.on("streamAdded", function (e) {
+        var sid = e && e.detail && e.detail.streamID;
+        if (!sid || sid === CFG.camStreamId) tryPullCam("streamAdded");
+      });
+      client.on("videoaddedtoroom", function (e) {
+        var sid = e && e.detail && e.detail.streamID;
+        if (!sid || sid === CFG.camStreamId) tryPullCam("videoaddedtoroom");
+      });
+      client.on("listing", function (e) {
+        var list = e && e.detail && e.detail.list;
+        if (Array.isArray(list)) {
+          var hit = list.some(function (item) {
+            var sid = typeof item === "string" ? item : (item && item.streamID);
+            return sid === CFG.camStreamId;
+          });
+          if (hit) tryPullCam("listing");
+        }
+      });
+
       try {
         await withTimeout(client.connect(), 9000);
-        await client.joinRoom({ room: CFG.room });
+        await client.joinRoom({ room: CFG.room, password: false });
         signalIdx = i;
-        viewClient = client; remoteStream = stream;
+        viewClient = client; remoteStream = fallbackStream;
         btn.textContent = "已連上伺服器，等攝影機開始拍…（點此取消）";
         setStatus("camStatus",
-          (i === 1 ? "已改用備用伺服器，攝影機連結已更新。" : "已連上伺服器。") +
-          "現在按「📱 攝影機 QR Code」或「複製攝影機連結」給拍攝手機，點 Start 後畫面就會進來。", "ok");
-        await client.view(CFG.camStreamId, { audio: true, video: true, label: "直播台" });
+          (i === 1 ? "已改用備用伺服器。" : "已連上伺服器。") +
+          "請用拍攝手機掃「📱 攝影機 QR Code」並點「開始拍攝並傳送畫面」（會自動持續偵測連線，不用重按）。", "ok");
+
+        // 立刻拉一次，並每 4 秒自動補偵測（避開 SDK 預設 15 秒後等 15 分鐘的限制）
+        tryPullCam("init");
+        camRetryTimer = setInterval(function () {
+          if (viewClient === client && !camHasVideo) tryPullCam("retry");
+        }, 4000);
         return;
       } catch (e) {
         try { await client.disconnect(); } catch (_e) {}
@@ -1502,30 +1665,65 @@ if (!IS_REMOTE) {
     btn.textContent = "接收畫面";
     setStatus("camStatus", "兩個伺服器都連不上。請確認網路正常（若學校 Wi-Fi 擋連線，可改連手機熱點試試）。", "err");
   }
-  $("btnCopyCam").addEventListener("click", function () { copyText(pushUrl(), this, "✓ 已複製攝影機連結"); });
+
+  $("btnCopyCam").addEventListener("click", function () {
+    if (!viewClient) connectRemoteCam();
+    copyText(pushUrl(), this, "✓ 已複製攝影機連結");
+  });
   $("btnQrCam").addEventListener("click", function () {
+    if (!viewClient) connectRemoteCam();
     toggleQrPanel("qrCamPanel", "qrCamImg", "qrCamUrl", pushUrl());
   });
+  $("btnCopyCamVdoBackup").addEventListener("click", function () {
+    if (!viewClient) connectRemoteCam();
+    copyText(vdoPushUrl(), this, "✓ 已複製 VDO.Ninja 備用連結");
+  });
+
+  async function openLocalCamera() {
+    if (localStream) {
+      localStream.getTracks().forEach(function (t) { t.stop(); });
+      localStream = null;
+    }
+    ensureAudio();
+    var constraints = {
+      video: { facingMode: { ideal: localFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: { echoCancellation: true, noiseSuppression: true }
+    };
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (e1) {
+      // 若麥克風被拒或鏡頭參數不支援，退回純影像開啟
+      localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: localFacing } }, audio: false });
+    }
+    var v = $("localVideo");
+    v.muted = true;
+    v.srcObject = localStream;
+    await v.play().catch(function () {});
+    attachAudio("local", localStream, micOn ? 0.9 : 0);
+    activeSource = "local";
+    $("btnLocal").textContent = "關閉這台裝置的攝影機";
+    $("btnLocalFlip").classList.remove("hidden");
+    $("badge1").className = "badge done"; $("badge1").textContent = "✓";
+    setStatus("camStatus", "🟢 這台裝置的攝影機已開啟 ✓（" + (localFacing === "environment" ? "後鏡頭" : "前鏡頭") + "）", "ok");
+  }
+
   $("btnLocal").addEventListener("click", async function () {
     if (localStream) {
       localStream.getTracks().forEach(function (t) { t.stop(); }); localStream = null;
-      $("localVideo").srcObject = null; this.textContent = "或用這台電腦自己的攝影機拍"; return;
+      $("localVideo").srcObject = null;
+      this.textContent = "或用這台裝置自己的攝影機拍";
+      $("btnLocalFlip").classList.add("hidden");
+      return;
     }
     try {
-      ensureAudio();
-      localStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true }
-      });
-      var v = $("localVideo"); v.srcObject = localStream; await v.play().catch(function () {});
-      attachAudio("local", localStream, micOn ? 0.9 : 0);
-      activeSource = "local";
-      this.textContent = "關閉這台電腦的攝影機";
-      $("badge1").className = "badge done"; $("badge1").textContent = "✓";
-      setStatus("camStatus", "這台電腦的攝影機開了 ✓ 切到「比賽中」就可以分享或錄影。", "ok");
+      await openLocalCamera();
     } catch (e) {
-      setStatus("camStatus", "無法開啟這台的攝影機，請確認瀏覽器已允許相機權限（建議發布到 GitHub Pages HTTPS 網址）。", "err");
+      setStatus("camStatus", "無法開啟這台的攝影機（" + esc(e && e.message ? e.message : e) + "）。請在瀏覽器網址列允許相機權限。", "err");
     }
+  });
+  $("btnLocalFlip").addEventListener("click", async function () {
+    localFacing = localFacing === "environment" ? "user" : "environment";
+    try { await openLocalCamera(); } catch (e) {}
   });
 
   $("btnMic").addEventListener("click", function () {
@@ -1554,7 +1752,8 @@ if (!IS_REMOTE) {
     }
     var active = publishLive || recording;
     $("badge3").className = "badge" + (active ? " done" : "");
-    $("badge3").textContent = active ? "✓" : "3";
+    $("badge3").textContent = active ? "✓" : "2";
+    syncWakeLock();
   }
 
   $("btnPublish").addEventListener("click", async function () {
@@ -1569,10 +1768,11 @@ if (!IS_REMOTE) {
     try { await loadSdk(); }
     catch (e) { this.textContent = "開始分享"; setStatus("outStatus", "連線程式載入失敗，請確認網路後再試。", "err"); return; }
     for (var i = 0; i < HOSTS.length; i++) {
-      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", label: S.title, host: HOSTS[i].host });
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: S.title, host: HOSTS[i].host });
       try {
         await withTimeout(client.connect(), 9000);
-        await client.publish(ensureProgramStream(), { room: CFG.room, streamID: CFG.programStreamId, label: S.title });
+        await client.joinRoom({ room: CFG.room, password: false });
+        await client.publish(ensureProgramStream(), { room: CFG.room, streamID: CFG.programStreamId, password: false, label: S.title });
         signalIdx = i; publishClient = client; publishLive = true;
         this.textContent = "分享中 — 點此停止"; paintLive();
         setStatus("outStatus", "分享中 ✓ 按「複製觀眾連結」或「📱 觀眾 QR Code」傳給家長即可觀看。", "ok");
@@ -1587,6 +1787,9 @@ if (!IS_REMOTE) {
   $("btnQrView").addEventListener("click", function () {
     toggleQrPanel("qrViewPanel", "qrViewImg", "qrViewUrl", viewUrl());
   });
+  $("btnCopyViewVdoBackup").addEventListener("click", function () {
+    copyText(vdoViewUrl(), this, "✓ 已複製 VDO.Ninja 備用連結");
+  });
 
   function formatElapsed(ms) {
     var sec = Math.max(0, Math.floor(ms / 1000));
@@ -1595,69 +1798,367 @@ if (!IS_REMOTE) {
     return mm + ":" + ss;
   }
 
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === "undefined") return "";
+    // 優先選 MP4（iPad／iPhone／電腦皆可直接播放與存進相簿），其次才退回 WebM
+    var candidates = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4;codecs=h264,aac",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  function createSafeRecorder(stream, mime) {
+    var bitrate = IS_IPAD_OR_IOS ? 2500000 : 4500000;
+    var tries = [];
+    if (mime) {
+      tries.push({ mimeType: mime, videoBitsPerSecond: bitrate, audioBitsPerSecond: 128000 });
+      tries.push({ mimeType: mime });
+    }
+    tries.push({ videoBitsPerSecond: bitrate });
+    tries.push({});
+    for (var i = 0; i < tries.length; i++) {
+      try { return new MediaRecorder(stream, tries[i]); } catch (e) {}
+    }
+    return null;
+  }
+
   $("btnRecord").addEventListener("click", function () {
     var btn = this;
     if (recording) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
       return;
     }
-    var mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].filter(function (m) {
-      return typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m);
-    })[0];
-    if (!mime) { setStatus("outStatus", "這台瀏覽器不支援錄影，請改用電腦版 Chrome 或 Edge。", "err"); return; }
+    if (typeof MediaRecorder === "undefined") {
+      setStatus("outStatus", "這台瀏覽器不支援錄影，iPad 請使用內建 Safari（iPadOS 14.5 以上），電腦請用 Chrome 或 Edge。", "err");
+      return;
+    }
 
-    recorder = new MediaRecorder(ensureProgramStream(), { mimeType: mime, videoBitsPerSecond: 6000000 });
+    ensureAudio();
+    var stream = ensureProgramStream();
+    var chosenMime = pickRecorderMime();
+    recorder = createSafeRecorder(stream, chosenMime);
+    if (!recorder) {
+      setStatus("outStatus", "無法啟動錄影器，請確認 iPad 已使用 Safari 開啟，或重新整理頁面後再試。", "err");
+      return;
+    }
+
     recordChunks = [];
-    recorder.ondataavailable = function (e) { if (e.data.size > 0) recordChunks.push(e.data); };
+    recordedBytes = 0;
+    recorder.ondataavailable = function (e) {
+      if (e.data && e.data.size > 0) {
+        recordChunks.push(e.data);
+        recordedBytes += e.data.size;
+      }
+    };
+    recorder.onerror = function (e) {
+      recording = false;
+      clearInterval(recordTimer);
+      btn.className = "primary";
+      btn.textContent = "🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）";
+      paintLive();
+      setStatus("outStatus", "錄影中斷：" + esc(e && e.error ? e.error.message : "裝置不支援或記憶體不足"), "err");
+    };
     recorder.onstop = function () {
       recording = false;
       clearInterval(recordTimer);
-      btn.textContent = "🎬 開始錄影（停止後直接下載影片檔）";
+      btn.textContent = "🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）";
       btn.className = "primary";
       paintLive();
 
-      var ext = mime.indexOf("mp4") !== -1 ? "mp4" : "webm";
-      var blob = new Blob(recordChunks, { type: mime });
+      var actualMime = (recorder && recorder.mimeType) || chosenMime || "video/mp4";
+      var isMp4 = actualMime.toLowerCase().indexOf("mp4") !== -1;
+      var ext = isMp4 ? "mp4" : "webm";
+      var blob = new Blob(recordChunks, { type: actualMime });
+      if (blob.size === 0) {
+        setStatus("outStatus", "錄影檔案為空，請確認畫面正常播放至少 2 秒後再按停止。", "err");
+        return;
+      }
+
       var sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
       var d = new Date();
       var stamp = String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "_" +
                   String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
-      a.download = (S.title || "直播").replace(/[\\/:*?"<>|]/g, "_") + "_" + stamp + "." + ext;
-      a.textContent = "⬇️ 點此下載剛才的錄影檔（" + sizeMB + " MB，." + ext + "）";
-      a.style.cssText = "display:block;text-align:center;background:#ff8a1e;color:#fff;border-radius:12px;padding:13px;margin-top:10px;text-decoration:none;font-weight:900;font-size:16px";
-      $("outStatus").innerHTML = "";
-      $("outStatus").appendChild(a);
+      var filename = (S.title || "直播").replace(/[\\/:*?"<>|]/g, "_") + "_" + stamp + "." + ext;
+      var blobUrl = URL.createObjectURL(blob);
+
+      var box = $("outStatus");
+      box.innerHTML = "";
+      var wrap = document.createElement("div");
+      wrap.className = "row row2";
+      wrap.style.marginTop = "10px";
+
+      var a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      a.textContent = "⬇️ 下載影片檔（" + sizeMB + " MB，." + ext + "）";
+      a.style.cssText = "display:flex;align-items:center;justify-content:center;text-align:center;background:#ff8a1e;color:#fff;border-radius:12px;padding:13px 14px;text-decoration:none;font-weight:900;font-size:15px;min-height:46px";
+      wrap.appendChild(a);
+
+      // iPadOS Safari 支援原生分享選單：可直接點「儲存影片」存進 iPad 照片相簿！
+      try {
+        var fileObj = new File([blob], filename, { type: actualMime });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          var shareBtn = document.createElement("button");
+          shareBtn.type = "button";
+          shareBtn.className = "success";
+          shareBtn.style.fontSize = "15px";
+          shareBtn.textContent = "📤 存到 iPad 照片／分享";
+          shareBtn.addEventListener("click", async function () {
+            try {
+              await navigator.share({ files: [fileObj], title: filename });
+            } catch (err) {}
+          });
+          wrap.appendChild(shareBtn);
+        }
+      } catch (e) {}
+
+      box.appendChild(wrap);
+      var tip = document.createElement("div");
+      tip.className = "ok";
+      tip.textContent = isMp4
+        ? "✓ 錄影完成（.mp4 格式，iPad 與手機皆可直接播放）。若用 iPad，點「存到 iPad 照片／分享」→ 選「儲存影片」就能直接進相簿！"
+        : "✓ 錄影完成（此瀏覽器僅支援 .webm 格式；若要直接存成 .mp4，建議改用最新版 Chrome／Edge 或 iPad Safari）。";
+      box.appendChild(tip);
     };
 
-    recorder.start(1000);
+    try {
+      recorder.start(1000);
+    } catch (e) {
+      recorder.start();
+    }
     recording = true;
     recordStartTs = Date.now();
     btn.className = "live";
-    btn.textContent = "🔴 錄影中 00:00 — 點此停止並下載";
+    btn.textContent = "🔴 錄影中 00:00 — 點此停止並存檔";
     paintLive();
     recordTimer = setInterval(function () {
       if (recording) {
-        btn.textContent = "🔴 錄影中 " + formatElapsed(Date.now() - recordStartTs) + " — 點此停止並下載";
+        var mbText = recordedBytes > 0 ? "（約 " + (recordedBytes / (1024 * 1024)).toFixed(1) + " MB）" : "";
+        btn.textContent = "🔴 錄影中 " + formatElapsed(Date.now() - recordStartTs) + mbText + " — 點此停止並存檔";
       }
     }, 500);
   });
-} else {
+} else if (IS_REMOTE) {
   // 手機遠端遙控器介面切換
   document.body.classList.add("remote-mode");
   document.title = "📱 計分遙控器｜樂樂棒直播台";
   $("appTitle").textContent = "📱 場邊計分遙控器";
-  $("step2Title").textContent = "即時控分（同步到電腦直播台）";
+  $("step2Title").textContent = "即時控分（同步到主控台）";
   document.querySelectorAll(".host-only").forEach(function (el) { el.classList.add("hidden"); });
   document.querySelectorAll(".remote-only").forEach(function (el) { el.classList.remove("hidden"); });
 
   $("btnRemoteReconnect").addEventListener("click", function () { startSyncEngine(); });
   $("btnBackHost").addEventListener("click", function () {
-    if (window.confirm("確定要切換成電腦主控台介面嗎？")) {
+    if (window.confirm("確定要切換成主控台介面嗎？")) {
       window.location.href = hostControlUrl();
     }
   });
+} else if (IS_CAM) {
+  // 內建中文攝影機拍攝模式（?mode=cam）
+  document.body.classList.add("remote-mode");
+  document.title = "🎥 現場攝影機｜樂樂棒直播台";
+  $("appTitle").textContent = "🎥 現場攝影機";
+  $("syncPill").className = "pill sync-wait";
+  $("syncPill").textContent = "準備拍攝";
+  document.querySelectorAll(".host-only, .remote-only, .score-only").forEach(function (el) { el.classList.add("hidden"); });
+  document.querySelectorAll(".cam-only").forEach(function (el) { el.classList.remove("hidden"); });
+
+  var camPubClient = null, camPubStream = null, camFacing = "environment", camAudioOn = true, camLive = false;
+
+  async function openCamPreview() {
+    if (camPubStream) {
+      camPubStream.getTracks().forEach(function (t) { t.stop(); });
+      camPubStream = null;
+    }
+    var constraints = {
+      video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: camAudioOn ? { echoCancellation: true, noiseSuppression: true } : false
+    };
+    try {
+      camPubStream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (e1) {
+      camPubStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing } }, audio: false });
+    }
+    var pv = $("camPreviewVideo");
+    pv.muted = true;
+    pv.srcObject = camPubStream;
+    await pv.play().catch(function () {});
+    return camPubStream;
+  }
+
+  async function stopCamPublish() {
+    camLive = false;
+    var c = camPubClient; camPubClient = null;
+    if (c) try { await c.disconnect(); } catch (e) {}
+    if (camPubStream) {
+      camPubStream.getTracks().forEach(function (t) { t.stop(); });
+      camPubStream = null;
+    }
+    $("camPreviewVideo").srcObject = null;
+    $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面";
+    $("btnCamStart").className = "live";
+    $("syncPill").className = "pill sync-wait";
+    $("syncPill").textContent = "已停止";
+    setStatus("camPageStatus", "已停止傳送畫面。", "ok");
+  }
+
+  async function startCamPublish() {
+    setStatus("camPageStatus", "", "");
+    $("btnCamStart").textContent = "正在開啟相機與連線…";
+    try {
+      await openCamPreview();
+    } catch (e) {
+      $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面";
+      setStatus("camPageStatus", "無法開啟相機，請確認已點選「允許」相機權限（iPhone 請用 Safari、Android 請用 Chrome）。", "err");
+      return;
+    }
+    try { await loadSdk(); }
+    catch (e) {
+      $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面";
+      setStatus("camPageStatus", "連線程式載入失敗，請確認手機有網路。", "err");
+      return;
+    }
+
+    var tryOrder = signalIdx === 1 ? [1, 0] : [0, 1];
+    for (var idx = 0; idx < tryOrder.length; idx++) {
+      var hi = tryOrder[idx];
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: "現場攝影機", host: HOSTS[hi].host });
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.room, password: false });
+        await client.publish(camPubStream, { room: CFG.room, streamID: CFG.camStreamId, password: false, label: "現場攝影機" });
+        camPubClient = client;
+        camLive = true;
+        $("btnCamStart").textContent = "🔴 拍攝傳送中 — 點此停止";
+        $("syncPill").className = "pill sync-ok";
+        $("syncPill").textContent = "🟢 傳送畫面中";
+        var pv = $("camPreviewVideo");
+        var res = pv.videoWidth ? ("（" + pv.videoWidth + "×" + pv.videoHeight + "）") : "";
+        setStatus("camPageStatus", "🟢 畫面已傳送至主控台！" + res + " 請保持這個畫面開啟不要鎖定螢幕。", "ok");
+        try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
+        return;
+      } catch (e) {
+        try { await client.disconnect(); } catch (_e) {}
+      }
+    }
+    $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面";
+    setStatus("camPageStatus", "連不上伺服器，請換個網路（例如改用手機行動網路）再試一次。", "err");
+  }
+
+  $("btnCamStart").addEventListener("click", function () {
+    if (camLive) stopCamPublish();
+    else startCamPublish();
+  });
+  $("btnCamFlip").addEventListener("click", async function () {
+    camFacing = camFacing === "environment" ? "user" : "environment";
+    if (camLive) {
+      await stopCamPublish();
+      await startCamPublish();
+    } else {
+      try { await openCamPreview(); } catch (e) {}
+    }
+  });
+  $("btnCamAudio").addEventListener("click", function () {
+    camAudioOn = !camAudioOn;
+    this.textContent = "🎤 現場收音：" + (camAudioOn ? "開" : "關");
+    if (camPubStream) {
+      camPubStream.getAudioTracks().forEach(function (t) { t.enabled = camAudioOn; });
+    }
+  });
+} else if (IS_WATCH) {
+  // 內建中文家長觀眾觀看頁（?mode=watch）
+  document.title = "📺 現場直播觀看｜樂樂棒直播台";
+  $("appTitle").textContent = "📺 現場直播觀看";
+  $("syncPill").className = "pill sync-wait";
+  $("syncPill").textContent = "連線直播中…";
+  document.querySelectorAll(".host-only, .remote-only, .score-only").forEach(function (el) { el.classList.add("hidden"); });
+  document.querySelectorAll(".watch-only").forEach(function (el) { el.classList.remove("hidden"); });
+
+  var watchClient = null, watchRetryTimer = null, watchGotVideo = false;
+
+  async function startWatching() {
+    clearInterval(watchRetryTimer); watchRetryTimer = null;
+    watchGotVideo = false;
+    if (watchClient) { try { await watchClient.disconnect(); } catch (e) {} watchClient = null; }
+    $("syncPill").className = "pill sync-wait";
+    $("syncPill").textContent = "連接直播中…";
+    setStatus("watchPageStatus", "正在連接現場直播畫面，請稍候…", "warn");
+
+    try { await loadSdk(); }
+    catch (e) { setStatus("watchPageStatus", "連線程式載入失敗，請確認網路後按「重新連線」。", "err"); return; }
+
+    var tryOrder = signalIdx === 1 ? [1, 0] : [0, 1];
+    for (var idx = 0; idx < tryOrder.length; idx++) {
+      var hi = tryOrder[idx];
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: "觀眾", host: HOSTS[hi].host });
+      var fallbackStream = new MediaStream();
+
+      client.on("track", function (e) {
+        var track = e && e.detail && e.detail.track;
+        if (!track) return;
+        var srcStream = (e.detail.streams && e.detail.streams[0]) ? e.detail.streams[0] : fallbackStream;
+        if (srcStream === fallbackStream) fallbackStream.addTrack(track);
+        var wv = $("watchVideo");
+        wv.srcObject = srcStream;
+        wv.play().catch(function () {});
+        if (track.kind === "video") {
+          watchGotVideo = true;
+          clearInterval(watchRetryTimer); watchRetryTimer = null;
+          $("syncPill").className = "pill sync-ok";
+          $("syncPill").textContent = "🔴 直播觀看中";
+          setStatus("watchPageStatus", "✓ 已連上現場直播！（若無聲音請點上方橘色「🔊 開啟聲音」）", "ok");
+        }
+      });
+
+      function tryPullProg() {
+        if (watchClient !== client || watchGotVideo) return;
+        client.view(CFG.programStreamId, { audio: true, video: true, label: "觀眾" }).catch(function () {});
+      }
+      client.on("streamAdded", function () { tryPullProg(); });
+      client.on("videoaddedtoroom", function () { tryPullProg(); });
+      client.on("listing", function () { tryPullProg(); });
+
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.room, password: false });
+        watchClient = client;
+        setStatus("watchPageStatus", "已連上伺服器，等待主控台按下「開始分享」…", "ok");
+        tryPullProg();
+        watchRetryTimer = setInterval(tryPullProg, 4000);
+        return;
+      } catch (e) {
+        try { await client.disconnect(); } catch (_e) {}
+      }
+    }
+    $("syncPill").className = "pill sync-err";
+    $("syncPill").textContent = "連線失敗";
+    setStatus("watchPageStatus", "目前連不上直播伺服器，請按「重新連線」再試。", "err");
+  }
+
+  $("btnWatchUnmute").addEventListener("click", function () {
+    var wv = $("watchVideo");
+    wv.muted = !wv.muted;
+    wv.play().catch(function () {});
+    this.textContent = wv.muted ? "🔊 開啟聲音" : "🔇 靜音";
+  });
+  $("btnWatchFullscreen").addEventListener("click", function () {
+    var wv = $("watchVideo");
+    if (wv.requestFullscreen) wv.requestFullscreen();
+    else if (wv.webkitEnterFullscreen) wv.webkitEnterFullscreen();
+  });
+  $("btnWatchReconnect").addEventListener("click", function () { startWatching(); });
+  startWatching();
 }
 
 /* =========================================================
@@ -1763,12 +2264,12 @@ function drawScorebug(ctx) {
   ctx.fillText(String(S.scoreA), cx + scoreW / 2, y + h / 2 + 2, scoreW - 10);
   cx += scoreW;
 
-  // 中間區（局數 + 三個大壘包 + 選配出局燈）
+  // 中間區（局數 + 三個大壘包 + 選配出局燈，完整補滿整個計分條高度）
   ctx.fillStyle = DEEP; ctx.fillRect(cx, y, midW, h);
   if (S.showBases) {
     ctx.fillStyle = "#ffd9ae"; ctx.font = "900 27px " + FONT;
     var periodX = S.showOuts ? cx + 46 : cx + 48;
-    ctx.fillText(S.period, periodX, y + h / 2 + (S.showOuts ? -11 : 2), 82);
+    ctx.fillText(S.period, periodX, y + h / 2 + (S.showOuts ? -11 : 1), 82);
     if (S.showOuts) {
       for (var oi = 0; oi < 2; oi++) {
         ctx.beginPath();
@@ -1777,10 +2278,10 @@ function drawScorebug(ctx) {
         ctx.fill();
       }
     }
-    drawDiamond(ctx, cx + midW - 58, y + h / 2 + 2, S.bases, baseCol);
+    drawDiamond(ctx, cx + midW - 58, y + h / 2, S.bases, baseCol);
   } else {
     ctx.fillStyle = "#ffd9ae"; ctx.font = "900 27px " + FONT;
-    ctx.fillText(S.period, cx + midW / 2, y + h / 2 + 2, midW - 16);
+    ctx.fillText(S.period, cx + midW / 2, y + h / 2 + 1, midW - 16);
   }
   cx += midW;
 
@@ -1796,9 +2297,9 @@ function drawScorebug(ctx) {
   ctx.fillStyle = DEEP; ctx.font = nameFont;
   ctx.fillText(S.teamB, cx + nameBW / 2 - 4, y + h / 2 + 2, nameBW - 26);
 
-  // 頂部雙隊色彩飾條
-  ctx.fillStyle = colA; ctx.fillRect(x, y, w / 2, 5);
-  ctx.fillStyle = colB; ctx.fillRect(x + w / 2, y, w / 2, 5);
+  // 頂部雙隊色彩飾條僅畫在左右白色隊名區，讓中間深藍區 100% 補滿高度不內縮
+  ctx.fillStyle = colA; ctx.fillRect(x, y, nameAW, 5);
+  ctx.fillStyle = colB; ctx.fillRect(x + w - nameBW, y, nameBW, 5);
 
   ctx.restore();
   ctx.textBaseline = "alphabetic";
@@ -1880,9 +2381,21 @@ function drawBanner(ctx, scorebugRight) {
   ctx.textBaseline = "alphabetic";
 }
 
-function drawLiveBug(ctx, now) {
+var currentClockStr = "--:--";
+
+function drawClockChip(ctx) {
+  var w = 112, h = 44, x = W - w - 28, y = 24;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "rgba(13,44,82,0.88)"; ctx.fill(); ctx.restore();
+  ctx.fillStyle = ORANGE; ctx.fillRect(x + w - 6, y + 10, 6, h - 20);
+  ctx.fillStyle = "#fff"; ctx.font = "900 26px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(currentClockStr, x + (w - 4) / 2, y + h / 2 + 1); ctx.textBaseline = "alphabetic";
+  return x;
+}
+
+function drawLiveBug(ctx, now, rightLimit) {
   var label = publishLive ? "LIVE" : "REC";
-  var w = 118, h = 44, x = W - w - 28, y = 24;
+  var w = 118, h = 44, x = (rightLimit ? rightLimit - 10 : W - 28) - w, y = 24;
   ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "#e53935"; ctx.fill(); ctx.restore();
   var pulse = 0.55 + 0.45 * Math.sin(now / 320);
@@ -1895,7 +2408,8 @@ function drawLiveBug(ctx, now) {
 function drawTitleChip(ctx) {
   if (!S.title || !S.title.trim()) return;
   ctx.font = "700 24px " + FONT;
-  var w = Math.min(W - 190, ctx.measureText(S.title).width + 44), h = 44, x = 28, y = 24;
+  var maxW = (publishLive || recording) ? (W - 310) : (W - 190);
+  var w = Math.min(maxW, ctx.measureText(S.title).width + 44), h = 44, x = 28, y = 24;
   ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "rgba(13,44,82,0.88)"; ctx.fill(); ctx.restore();
   ctx.fillStyle = ORANGE; ctx.fillRect(x, y + 10, 6, h - 20);
@@ -1935,11 +2449,12 @@ function renderFrame() {
       drawBanner(ctx, rightEdge);
     }
   }
-  if (publishLive || recording) drawLiveBug(ctx, Date.now());
+  var clockLeft = drawClockChip(ctx);
+  if (publishLive || recording) drawLiveBug(ctx, Date.now(), clockLeft);
 }
 
 function startCanvasRenderer() {
-  if (IS_REMOTE) return;
+  if (!IS_HOST) return;
   var lastFrameTs = 0;
   function rafLoop() {
     requestAnimationFrame(rafLoop);
@@ -1962,16 +2477,19 @@ function startCanvasRenderer() {
 
 function tickClock() {
   var d = new Date();
-  $("nowClock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  currentClockStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  $("nowClock").textContent = currentClockStr;
 }
 tickClock();
 setInterval(tickClock, 1000);
 
 /* 啟動流程 */
-renderAllUI();
-initBroadcastChannel();
-startCanvasRenderer();
-startSyncEngine();
+if (IS_HOST || IS_REMOTE) {
+  renderAllUI();
+  initBroadcastChannel();
+  startCanvasRenderer();
+  startSyncEngine();
+}
 </script>
 </body>
 </html>
