@@ -1,0 +1,2450 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>樂樂棒多機導播直播台</title>
+<!-- 可愛直播網頁小圖標（SVG Favicon） -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314509e'/%3E%3Cstop offset='100%25' stop-color='%231b6fd1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M25 14 L32 22 L39 14' fill='none' stroke='%23ffd9ae' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='13' r='3.5' fill='%23ff8a1e'/%3E%3Ccircle cx='40' cy='13' r='3.5' fill='%23ff4d4f'/%3E%3Crect x='10' y='21' width='44' height='32' rx='10' fill='%23ffffff'/%3E%3Crect x='14' y='25' width='36' height='24' rx='7' fill='%230d2c52'/%3E%3Ccircle cx='24' cy='34' r='2.8' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='34' r='2.8' fill='%23ffffff'/%3E%3Cpath d='M27 41 Q32 45.5 37 41' fill='none' stroke='%23ff8a1e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='38.5' r='2.4' fill='%23ff8a8a' opacity='.8'/%3E%3Ccircle cx='44.5' cy='38.5' r='2.4' fill='%23ff8a8a' opacity='.8'/%3E%3Crect x='39' y='26.5' width='10' height='5.5' rx='2.7' fill='%23e53935'/%3E%3Ccircle cx='42' cy='29.2' r='1.4' fill='%23ffffff'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="樂樂棒導播台">
+<meta name="theme-color" content="#14509e">
+<style>
+  :root {
+    --bg: #e8f2fd;
+    --card: #ffffff;
+    --ink: #10325e;
+    --muted: #5b7aa3;
+    --blue: #1b6fd1;
+    --deep: #0d2c52;
+    --orange: #ff8a1e;
+    --green: #1e8e46;
+    --red: #e53935;
+    --soft: #f2f8ff;
+    --line: #c9def5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 12px 56px; }
+  body.remote-mode main { max-width: 580px; padding-bottom: 40px; }
+  section {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 12px;
+    box-shadow: 0 2px 8px rgba(16,50,94,.09);
+  }
+  h2 { margin: 0 0 8px; font-size: 19px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-flex; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--blue); color: #fff; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px; flex-shrink: 0;
+  }
+  .badge.done { background: var(--green); }
+  canvas {
+    width: 100%; aspect-ratio: 16/9; display: block;
+    background: var(--deep); border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(13,44,82,.22);
+  }
+  button {
+    font: inherit; font-weight: 900; border: 0; border-radius: 12px;
+    padding: 10px 15px; cursor: pointer; min-height: 42px;
+    transition: transform .08s ease, opacity .15s ease, background .15s ease;
+    touch-action: manipulation;
+  }
+  button:active { transform: scale(0.97); }
+  .primary { background: var(--blue); color: #fff; }
+  .accent { background: var(--orange); color: #fff; }
+  .success { background: var(--green); color: #fff; }
+  .live { background: var(--red); color: #fff; }
+  .ghost { background: var(--soft); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .row { display: grid; gap: 8px; margin-top: 10px; }
+  @media (min-width: 640px) {
+    .row2 { grid-template-columns: 1fr 1fr; }
+    .row3 { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  .hint { color: var(--muted); font-weight: 700; line-height: 1.55; font-size: 14px; }
+  .err { color: var(--red); font-weight: 900; background: #fff4f4; border: 1px solid #ffd1d1; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .ok { color: #166e35; font-weight: 900; background: #edfbf1; border: 1px solid #bde8cb; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .warn { color: #9a5500; font-weight: 800; background: #fff8eb; border: 1px solid #ffe0a8; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  input[type=text] {
+    width: 100%; font: inherit; font-weight: 700; padding: 9px 12px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+  }
+  input[type=text]:focus { outline: 2px solid var(--blue); background: #fff; }
+  input[type=color] {
+    width: 28px; height: 28px; border: 1.5px solid var(--line); border-radius: 50%;
+    padding: 0; background: #fff; cursor: pointer; vertical-align: middle; overflow: hidden;
+  }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  label { display: block; font-size: 14px; font-weight: 900; color: var(--muted); margin: 10px 0 4px; }
+
+  /* 頂部列 */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 900; }
+  .brand-ico { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; }
+  .pill {
+    background: #fff; color: var(--muted); border-radius: 999px;
+    padding: 6px 12px; font-weight: 900; font-size: 13px;
+    box-shadow: 0 1px 3px rgba(16,50,94,.08);
+  }
+  .pill.livepill { background: var(--red); color: #fff; }
+  .pill.sync-ok { background: #e8f8ee; color: #166e35; box-shadow: inset 0 0 0 1px #a6dfb9; }
+  .pill.sync-wait { background: #fff7e6; color: #9a5500; box-shadow: inset 0 0 0 1px #ffd996; }
+  .pill.sync-err { background: #fff2f2; color: var(--red); box-shadow: inset 0 0 0 1px #f8bcbc; }
+
+  /* 自訂房間列 */
+  .room-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 8px; padding: 8px 12px; background: #fff;
+    border-radius: 12px; box-shadow: 0 1px 4px rgba(16,50,94,.08); font-size: 13px;
+  }
+  .room-input {
+    width: 132px !important; padding: 6px 10px !important;
+    font-family: ui-monospace, Consolas, monospace !important;
+    font-size: 15px !important; font-weight: 900 !important;
+    color: var(--blue) !important; text-align: center;
+  }
+
+  /* 多機導播切換 Multi-View */
+  .director-box {
+    background: #0d2c52;
+    color: #fff;
+    border-radius: 16px;
+    padding: 12px;
+    margin-top: 10px;
+    box-shadow: 0 4px 14px rgba(13,44,82,.22);
+  }
+  .director-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .cam-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .cam-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .cam-tile {
+    position: relative;
+    background: #133b6e;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 3px solid rgba(255,255,255,.15);
+    cursor: pointer;
+    transition: border-color .15s ease, transform .1s ease, box-shadow .15s ease;
+    text-align: left;
+    padding: 0;
+    min-height: 0;
+    color: #fff;
+  }
+  .cam-tile:hover { border-color: rgba(255,255,255,.45); }
+  .cam-tile.on-air {
+    border-color: #ff4d4f;
+    box-shadow: 0 0 0 2px rgba(255,77,79,.45);
+  }
+  .cam-tile-video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #081d38;
+    overflow: hidden;
+  }
+  .cam-tile video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .cam-tile-empty {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; color: #9fc0e8; font-weight: 800; text-align: center; padding: 6px;
+    pointer-events: none;
+  }
+  .cam-tile.has-video .cam-tile-empty { display: none; }
+  .cam-tile-tag {
+    position: absolute; top: 5px; left: 5px;
+    background: rgba(13,44,82,.82); color: #fff;
+    font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
+  }
+  .cam-tile.on-air .cam-tile-tag {
+    background: #e53935;
+  }
+  .cam-tile-dot {
+    position: absolute; top: 6px; right: 6px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,.28);
+  }
+  .cam-tile.has-video .cam-tile-dot { background: #34d399; box-shadow: 0 0 6px #34d399; }
+  .cam-tile-foot {
+    padding: 6px 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    font-size: 12px; font-weight: 900;
+    background: rgba(7,25,49,.75);
+  }
+  .cam-tile-key {
+    font-size: 10px; opacity: .75; background: rgba(255,255,255,.14);
+    padding: 1px 5px; border-radius: 4px;
+  }
+  .dir-chip {
+    padding: 5px 10px; min-height: 32px; font-size: 12px; border-radius: 999px;
+    background: rgba(255,255,255,.12); color: #d8e9ff;
+  }
+  .dir-chip.on { background: var(--orange); color: #fff; }
+
+  /* 攝影機機位連線卡片 */
+  .cam-setup-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;
+  }
+  @media (max-width: 720px) {
+    .cam-setup-grid { grid-template-columns: 1fr; }
+  }
+  .cam-setup-card {
+    background: var(--soft); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px;
+  }
+  .cam-setup-card.connected {
+    background: #effcf3; border-color: #9be0b2;
+  }
+
+  /* 比分與壘包區 */
+  .teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; margin-top: 6px; align-items: stretch; }
+  .teams.no-bases { grid-template-columns: 1fr 1fr; }
+  .team {
+    background: var(--soft); border-radius: 16px; padding: 12px; text-align: center;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-top: 5px solid var(--orange);
+  }
+  .team.bases-card { border-top: 5px solid var(--deep); }
+  .score {
+    font-size: 72px; font-weight: 900; color: var(--orange);
+    line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums;
+  }
+  .plus { background: var(--blue); color: #fff; font-size: 26px; flex: 1; padding: 15px 12px; }
+  .minus { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); font-size: 20px; padding: 15px 16px; }
+  .flex { display: flex; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .chip {
+    padding: 8px 13px; border-radius: 999px; background: var(--soft);
+    color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); min-height: 38px;
+  }
+  .chip.on { background: var(--blue); color: #fff; box-shadow: none; }
+  .chip.orange-on { background: var(--orange); color: #fff; box-shadow: none; }
+  .chip.small { padding: 6px 11px; font-size: 13px; min-height: 34px; }
+
+  /* 隊伍色票列 */
+  .palette {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .swatch {
+    width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.95);
+    box-shadow: 0 0 0 1px rgba(16,50,94,.2);
+  }
+  .swatch.active { box-shadow: 0 0 0 2.5px var(--ink); transform: scale(1.1); }
+  .color-dot {
+    display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+    vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.18);
+  }
+
+  /* 三壘包鑽石圖（無本壘、加大） */
+  .diamond {
+    --d: 204px;
+    position: relative;
+    width: var(--d);
+    height: calc(var(--d) * 0.78);
+    margin: 6px auto 2px;
+  }
+  .base {
+    position: absolute;
+    width: calc(var(--d) * 0.36);
+    height: calc(var(--d) * 0.36);
+    transform: rotate(45deg);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: inset 0 0 0 2.5px var(--line);
+    padding: 0;
+    min-height: 0;
+  }
+  .base span {
+    display: block; transform: rotate(-45deg);
+    font-size: 16px; font-weight: 900; color: var(--muted);
+  }
+  .base.on {
+    background: var(--orange);
+    box-shadow: 0 4px 12px rgba(13,44,82,.2), inset 0 0 0 2.5px rgba(255,255,255,.65);
+  }
+  .base.on span { color: #fff; }
+  .base.on.dark-text span { color: var(--deep); }
+
+  .base-color-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .base-color-btn {
+    padding: 5px 10px; min-height: 32px; font-size: 12px; border-radius: 999px;
+    background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .base-color-btn.active { background: var(--deep); color: #fff; box-shadow: none; }
+
+  .outs-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
+  .out-dot {
+    width: 28px; height: 28px; border-radius: 50%; padding: 0; min-height: 28px;
+    background: #fff; box-shadow: inset 0 0 0 2px var(--line);
+  }
+  .out-dot.on { background: var(--red); box-shadow: 0 0 0 3px #ffd0d0; }
+
+  /* 同步與 QR 區 */
+  .sync-box {
+    background: linear-gradient(135deg, #f3f9ff 0%, #eef7f0 100%);
+    border: 1.5px solid #bdddf8;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .sync-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .qr-panel {
+    display: none; margin-top: 10px; padding: 14px; background: #fff;
+    border-radius: 14px; border: 1px solid var(--line); text-align: center;
+  }
+  .qr-panel.show { display: block; }
+  .qr-panel svg { max-width: 210px; height: auto; border-radius: 10px; display: block; margin: 8px auto; }
+  .qr-url {
+    font-size: 13px; color: var(--blue); font-weight: 800; word-break: break-all;
+    background: var(--soft); padding: 8px 10px; border-radius: 8px; margin-top: 8px;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+
+  /* 手機遙控器置頂即時縮圖計分條 */
+  .mini-bug {
+    position: sticky; top: 8px; z-index: 20;
+    background: var(--deep); color: #fff; border-radius: 16px;
+    padding: 12px 14px; margin-top: 10px;
+    box-shadow: 0 6px 18px rgba(13,44,82,.28);
+    border-top: 4px solid var(--orange);
+  }
+  .mini-bug-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #b9d5f5; margin-bottom: 6px; gap: 8px; }
+  .mini-bug-main { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
+  .mini-team { font-size: 17px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-score { font-size: 32px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .mini-meta { display: flex; justify-content: center; gap: 10px; margin-top: 6px; font-size: 13px; font-weight: 800; color: #ffd9ae; flex-wrap: wrap; }
+
+  details.adv {
+    margin-top: 12px; background: var(--soft); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  details.adv summary { cursor: pointer; font-weight: 900; color: var(--ink); font-size: 14px; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+  details.adv summary::-webkit-details-marker { display: none; }
+
+  .video-stage {
+    width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 16px; overflow: hidden; display: block;
+    object-fit: cover; box-shadow: 0 6px 20px rgba(13,44,82,.25);
+  }
+  @media (max-width: 720px) {
+    .teams { grid-template-columns: 1fr 1fr; }
+    .team.bases-card { grid-column: 1 / -1; order: 3; }
+    .diamond { --d: 184px; }
+    .score { font-size: 54px; }
+    .team { padding: 10px 9px; }
+    .plus { padding: 14px 8px; font-size: 24px; }
+    .minus { padding: 12px 12px; font-size: 18px; }
+  }
+  .hidden { display: none !important; }
+  a { color: var(--blue); font-weight: 900; }
+</style>
+</head>
+<body>
+<main>
+  <!-- 頂部狀態列 -->
+  <div class="topbar">
+    <span class="brand">
+      <svg class="brand-ico" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="bgIco" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14509e"/><stop offset="100%" stop-color="#1b6fd1"/></linearGradient></defs>
+        <rect width="64" height="64" rx="16" fill="url(#bgIco)"/>
+        <path d="M25 14 L32 22 L39 14" fill="none" stroke="#ffd9ae" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="13" r="3.5" fill="#ff8a1e"/>
+        <circle cx="40" cy="13" r="3.5" fill="#ff4d4f"/>
+        <rect x="10" y="21" width="44" height="32" rx="10" fill="#fff"/>
+        <rect x="14" y="25" width="36" height="24" rx="7" fill="#0d2c52"/>
+        <circle cx="24" cy="34" r="2.8" fill="#fff"/>
+        <circle cx="40" cy="34" r="2.8" fill="#fff"/>
+        <path d="M27 41 Q32 45.5 37 41" fill="none" stroke="#ff8a1e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="19.5" cy="38.5" r="2.4" fill="#ff8a8a" opacity=".8"/>
+        <circle cx="44.5" cy="38.5" r="2.4" fill="#ff8a8a" opacity=".8"/>
+        <rect x="39" y="26.5" width="10" height="5.5" rx="2.7" fill="#e53935"/>
+        <circle cx="42" cy="29.2" r="1.4" fill="#fff"/>
+      </svg>
+      <span id="appTitle">樂樂棒多機導播台</span>
+    </span>
+    <span id="syncPill" class="pill sync-wait">同步連線中…</span>
+    <span id="livePill" class="pill host-only" style="margin-left:auto">還沒開始播</span>
+    <span id="nowClock" class="pill" style="font-size:17px;color:var(--ink)">--:--</span>
+  </div>
+
+  <!-- 自訂房間代號列（簡化網址的核心！） -->
+  <div class="room-bar host-only" id="roomBar">
+    <span style="font-weight:900;color:var(--muted)">房間號碼（可自訂）：</span>
+    <input type="text" class="room-input" id="roomInput" maxlength="20" placeholder="例如 502">
+    <button class="primary" id="btnApplyRoom" style="padding:6px 12px;min-height:34px;font-size:13px">套用</button>
+    <button class="ghost" id="btnRandomRoom" style="padding:6px 11px;min-height:34px;font-size:13px">🎲 隨機短碼</button>
+    <span class="hint" id="shortPreviewHint" style="font-size:12px;margin-left:auto"></span>
+  </div>
+
+  <!-- 內建中文攝影機拍攝頁（?c1=房號 / ?c2=房號 / ?c3=房號） -->
+  <section class="cam-only hidden" id="camPageSection" style="margin-top:10px">
+    <h2 style="margin-bottom:10px"><span class="badge">🎥</span><span id="camPageTitle">現場攝影機拍攝端</span></h2>
+    <video id="camPreviewVideo" class="video-stage" autoplay muted playsinline webkit-playsinline></video>
+    <div class="row" style="margin-top:12px">
+      <button class="live" id="btnCamStart" style="font-size:19px;padding:15px">🎥 開始拍攝並傳送畫面</button>
+    </div>
+    <div class="row row2">
+      <button class="ghost" id="btnCamFlip" style="font-size:15px">🔄 切換前／後鏡頭</button>
+      <button class="ghost" id="btnCamAudio" style="font-size:15px">🎤 現場收音：開</button>
+    </div>
+    <div id="camPageStatus"></div>
+    <p class="hint" style="margin:10px 0 0;font-size:13px">💡 建議將手機橫放架在腳架上，畫面會自動以 16:9 傳回導播主控台；拍攝時請保持螢幕開啟。</p>
+  </section>
+
+  <!-- 內建中文家長觀眾觀看頁（?w=房號） -->
+  <section class="watch-only hidden" id="watchPageSection" style="margin-top:10px">
+    <h2 style="margin-bottom:10px"><span class="badge">📺</span>現場直播觀看（房號：<span id="watchRoomLabel">-</span>）</h2>
+    <video id="watchVideo" class="video-stage" autoplay muted playsinline webkit-playsinline controls></video>
+    <div class="row row3" style="margin-top:12px">
+      <button class="accent" id="btnWatchUnmute" style="font-size:16px">🔊 開啟聲音</button>
+      <button class="primary" id="btnWatchFullscreen" style="font-size:16px">⛶ 全螢幕觀看</button>
+      <button class="ghost" id="btnWatchReconnect" style="font-size:15px">🔄 重新連線</button>
+    </div>
+    <div id="watchPageStatus"></div>
+  </section>
+
+  <!-- 手機遙控器專屬：置頂即時比分條（?r=房號） -->
+  <div class="mini-bug remote-only hidden" id="miniBug">
+    <div class="mini-bug-top">
+      <span id="miniTitle">賽事名稱</span>
+      <span id="miniSyncTime">等待主控台同步…</span>
+    </div>
+    <div class="mini-bug-main">
+      <div class="mini-team" id="miniTeamA">左隊</div>
+      <div class="mini-score"><span id="miniScoreA">0</span> <span style="color:#fff;font-size:22px">:</span> <span id="miniScoreB">0</span></div>
+      <div class="mini-team" id="miniTeamB">右隊</div>
+    </div>
+    <div class="mini-meta">
+      <span id="miniPeriod">一上</span>
+      <span id="miniBases">壘上沒人</span>
+      <span id="miniScene">比賽中</span>
+    </div>
+  </div>
+  <div class="remote-only hidden" id="remoteConnBar" style="margin-top:10px">
+    <div id="remoteStatusBox"></div>
+    <div class="row row2" style="margin-top:8px">
+      <button class="primary" id="btnRemoteReconnect">🔄 重新連線／同步最新分數</button>
+      <button class="ghost" id="btnBackHost">切換回導播主控台</button>
+    </div>
+  </div>
+
+  <!-- 主控台：16:9 直播主輸出預覽（PROGRAM） -->
+  <div class="host-only" style="margin-top:10px">
+    <canvas id="program" width="1280" height="720"></canvas>
+  </div>
+
+  <!-- 🎬 多機導播切換列（Multi-View：一按無縫切機位！） -->
+  <div class="director-box host-only" id="directorBox">
+    <div class="director-head">
+      <strong style="font-size:15px">🎬 多機導播切換（點哪格就切哪個鏡頭）</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button class="dir-chip on" id="btnTransitionMode">✨ 淡入淡出轉場</button>
+        <button class="dir-chip" id="btnAudioFollow">🔊 聲音：跟隨畫面</button>
+      </div>
+    </div>
+    <div class="cam-grid">
+      <button type="button" class="cam-tile on-air" id="tileCam1" data-cam="1">
+        <div class="cam-tile-video-wrap">
+          <video id="camVideo1" autoplay muted playsinline webkit-playsinline></video>
+          <div class="cam-tile-empty">機位 1 等待連線<br>（全景）</div>
+          <span class="cam-tile-tag" id="tagCam1">ON AIR</span>
+          <span class="cam-tile-dot"></span>
+        </div>
+        <div class="cam-tile-foot"><span id="nameCam1">機位1 全景</span><span class="cam-tile-key">1</span></div>
+      </button>
+
+      <button type="button" class="cam-tile" id="tileCam2" data-cam="2">
+        <div class="cam-tile-video-wrap">
+          <video id="camVideo2" autoplay muted playsinline webkit-playsinline></video>
+          <div class="cam-tile-empty">機位 2 等待連線<br>（本壘／打擊）</div>
+          <span class="cam-tile-tag" id="tagCam2">CAM 2</span>
+          <span class="cam-tile-dot"></span>
+        </div>
+        <div class="cam-tile-foot"><span id="nameCam2">機位2 本壘</span><span class="cam-tile-key">2</span></div>
+      </button>
+
+      <button type="button" class="cam-tile" id="tileCam3" data-cam="3">
+        <div class="cam-tile-video-wrap">
+          <video id="camVideo3" autoplay muted playsinline webkit-playsinline></video>
+          <div class="cam-tile-empty">機位 3 等待連線<br>（特寫／外野）</div>
+          <span class="cam-tile-tag" id="tagCam3">CAM 3</span>
+          <span class="cam-tile-dot"></span>
+        </div>
+        <div class="cam-tile-foot"><span id="nameCam3">機位3 特寫</span><span class="cam-tile-key">3</span></div>
+      </button>
+
+      <button type="button" class="cam-tile" id="tileLocal" data-cam="local">
+        <div class="cam-tile-video-wrap">
+          <video id="localVideo" autoplay muted playsinline webkit-playsinline></video>
+          <div class="cam-tile-empty">本機鏡頭未開啟<br>（點下方開啟）</div>
+          <span class="cam-tile-tag" id="tagLocal">本機</span>
+          <span class="cam-tile-dot"></span>
+        </div>
+        <div class="cam-tile-foot"><span>本機鏡頭</span><span class="cam-tile-key">4</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- 畫面場景切換（主控台＋遙控器皆可用） -->
+  <div class="chips score-only" id="sceneChips" role="group" aria-label="切換畫面"></div>
+
+  <!-- 即時控分區（緊貼導播切換列下方，好操作又好對照） -->
+  <section class="score-only" style="margin-top:10px">
+    <h2>
+      <span class="badge" id="badge2">⚾</span>
+      <span id="step2Title">改比分、班級、隊色、壘包</span>
+      <button class="chip small host-only" id="btnCardStyle" style="margin-left:auto">字卡：白底等高</button>
+    </h2>
+
+    <div class="teams" id="teamsGrid">
+      <!-- 左隊卡片 -->
+      <div class="team" id="teamACard">
+        <div>
+          <label for="teamAInput" style="margin-top:0">左隊班級（點了可改）</label>
+          <input type="text" id="teamAInput" maxlength="16" style="text-align:center;font-size:18px;font-weight:900">
+          <div class="palette" id="paletteA" aria-label="左隊顏色"></div>
+        </div>
+        <div class="score" id="scoreA">0</div>
+        <div class="flex">
+          <button class="plus" id="plusA">+1</button>
+          <button class="minus" id="minusA">−1</button>
+        </div>
+      </div>
+
+      <!-- 中間：三個大壘包（無本壘）＋ 壘包隊色切換 -->
+      <div class="team bases-card" id="basesCol" style="justify-content:center">
+        <p class="hint" style="text-align:center;margin:0;font-size:13px">點壘包切換有人／沒人</p>
+        <div class="diamond">
+          <button class="base" id="base2" style="left:calc(50% - var(--d)*0.18);top:calc(var(--d)*0.05)" aria-label="二壘"><span>二壘</span></button>
+          <button class="base" id="base3" style="left:calc(var(--d)*0.04);top:calc(var(--d)*0.37)" aria-label="三壘"><span>三壘</span></button>
+          <button class="base" id="base1" style="right:calc(var(--d)*0.04);top:calc(var(--d)*0.37)" aria-label="一壘"><span>一壘</span></button>
+        </div>
+        <p class="hint" id="basesText" style="text-align:center;margin:2px 0 0;font-size:13px"></p>
+
+        <div class="base-color-row">
+          <button class="base-color-btn" id="btnBaseColorA"><span class="color-dot" id="dotBaseA"></span>左隊色</button>
+          <button class="base-color-btn" id="btnBaseColorB"><span class="color-dot" id="dotBaseB"></span>右隊色</button>
+          <button class="base-color-btn" id="btnBaseColorCustom"><span class="color-dot" id="dotBaseCustom"></span>自訂</button>
+          <input type="color" id="baseColorInput" value="#ff8a1e" title="自訂壘包顏色">
+        </div>
+
+        <div class="outs-row hidden" id="outsRow">
+          <span class="hint" style="font-size:13px">出局：</span>
+          <button class="out-dot" id="outDot1" aria-label="1出局"></button>
+          <button class="out-dot" id="outDot2" aria-label="2出局"></button>
+          <span class="hint" id="outsText" style="font-size:13px;min-width:40px">0出局</span>
+        </div>
+        <div style="text-align:center;margin-top:8px">
+          <button class="ghost" id="btnClearBases" style="padding:7px 14px;min-height:36px;font-size:13px">清空壘包</button>
+        </div>
+      </div>
+
+      <!-- 右隊卡片 -->
+      <div class="team" id="teamBCard">
+        <div>
+          <label for="teamBInput" style="margin-top:0">右隊班級（點了可改）</label>
+          <input type="text" id="teamBInput" maxlength="16" style="text-align:center;font-size:18px;font-weight:900">
+          <div class="palette" id="paletteB" aria-label="右隊顏色"></div>
+        </div>
+        <div class="score" id="scoreB">0</div>
+        <div class="flex">
+          <button class="plus" id="plusB">+1</button>
+          <button class="minus" id="minusB">−1</button>
+        </div>
+      </div>
+    </div>
+
+    <label>局數／節數</label>
+    <div class="chips" id="inningChips"></div>
+
+    <div class="chips" style="margin-top:10px">
+      <button class="chip" id="btnSwap">⇄ 左右交換</button>
+      <button class="chip" id="btnUndo">↩ 復原上一步</button>
+      <button class="chip" id="btnReset">🔄 新的一場（歸零）</button>
+      <button class="chip host-only" id="btnMic">🎤 本機麥克風 關</button>
+    </div>
+
+    <div class="row row2" style="margin-top:6px">
+      <div>
+        <label for="titleInput" style="margin-top:6px">賽事名稱</label>
+        <input type="text" id="titleInput" maxlength="44">
+      </div>
+      <div>
+        <label for="bannerInput" style="margin-top:6px">下方橫幅文字（留空就不顯示）</label>
+        <input type="text" id="bannerInput" maxlength="60" placeholder="例如：冠軍戰、下一場 五年1班 對 五年4班">
+      </div>
+    </div>
+
+    <details class="adv">
+      <summary>
+        <span>⚙️ 彈性自訂賽事項目／局數／字卡風格／出局燈（點此展開）</span>
+        <span class="hint" style="font-size:12px">預設為樂樂棒球</span>
+      </summary>
+      <div style="margin-top:10px">
+        <div class="chips">
+          <button class="chip small" id="toggleBasesBtn">顯示壘包：開</button>
+          <button class="chip small" id="toggleOutsBtn">顯示出局燈：關</button>
+          <button class="chip small" id="toggleStyleBtn">計分條底色：白底等高</button>
+        </div>
+        <label for="inningsCustomInput">自訂局數／節數按鈕（用逗號分隔，修改後兩端自動同步）</label>
+        <div class="flex" style="margin-top:4px">
+          <input type="text" id="inningsCustomInput" placeholder="一上,一下,二上,二下">
+          <button class="primary" id="btnApplyInnings" style="white-space:nowrap">套用</button>
+        </div>
+        <div class="chips" style="margin-top:8px">
+          <span class="hint" style="font-size:12px">快速套用：</span>
+          <button class="chip small" data-preset="lele">⚾ 樂樂棒（2局）</button>
+          <button class="chip small" data-preset="baseball">⚾ 棒球（6局）</button>
+          <button class="chip small" data-preset="basket">🏀 籃球（4節）</button>
+          <button class="chip small" data-preset="volley">🏐 排球／羽球（3局）</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- 遠端計分同步區 -->
+    <div class="sync-box host-only" id="remoteShareBox">
+      <div class="sync-head">
+        <div>
+          <strong style="font-size:15px">📱 場邊「手機計分遙控器」即時同步</strong>
+          <div class="hint" id="hostSyncText" style="margin-top:2px">正在連線同步伺服器…</div>
+        </div>
+        <button class="ghost" id="btnHostResync" style="padding:7px 12px;min-height:36px;font-size:13px">🔄 重連同步</button>
+      </div>
+      <div class="row row3" style="margin-top:10px">
+        <button class="success" id="btnCopyRemote" style="font-size:15px">複製計分員連結</button>
+        <button class="accent" id="btnQrRemote" style="font-size:15px">📱 計分手機 QR Code</button>
+        <button class="ghost" id="btnTestRemoteTab" style="font-size:14px">開新分頁測試同步</button>
+      </div>
+      <div class="qr-panel" id="qrRemotePanel">
+        <strong>請「場邊計分老師／裁判」用手機掃描</strong>
+        <div id="qrRemoteImg"></div>
+        <div class="qr-url" id="qrRemoteUrl"></div>
+      </div>
+      <div id="fileProtoWarn" class="warn hidden">
+        ⚠️ 目前是用本機檔案（<code>file://</code>）打開：上傳到 <strong>GitHub Pages（https:// 網址）</strong>就能讓多支手機直接掃碼拍攝與控分！
+      </div>
+    </div>
+  </section>
+
+  <!-- 步驟 1：多機位攝影機連線（一次可連 3 支手機＋本機鏡頭！） -->
+  <section class="host-only">
+    <h2><span class="badge" id="badge1">1</span>多機位攝影機連線（最多 3 支手機＋本機）</h2>
+    <p class="hint" style="margin:4px 0">按「開始接收多機畫面」（或直接點任一機位的 QR Code 就會自動開始接收），幾支手機掃就連幾機，上方導播列隨時點按切畫面！</p>
+    <div class="row row2">
+      <button class="primary" id="btnReceiveAll" style="font-size:17px">📡 開始接收多機畫面</button>
+      <div class="flex">
+        <button class="ghost" id="btnLocal" style="flex:1;font-size:15px">開啟這台本機鏡頭</button>
+        <button class="ghost hidden" id="btnLocalFlip" style="font-size:14px">🔄 換鏡頭</button>
+      </div>
+    </div>
+
+    <div class="cam-setup-grid">
+      <!-- 機位 1 -->
+      <div class="cam-setup-card" id="cardCam1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong>🎥 機位 1（全景）</strong>
+          <span class="hint" id="stCam1" style="font-size:12px">待命</span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="primary" id="btnQrCam1" style="font-size:14px;padding:9px">📱 機位 1 QR Code</button>
+          <button class="ghost" id="btnCopyCam1" style="font-size:14px;padding:9px">複製機位 1 連結</button>
+        </div>
+      </div>
+
+      <!-- 機位 2 -->
+      <div class="cam-setup-card" id="cardCam2">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong>🎥 機位 2（本壘）</strong>
+          <span class="hint" id="stCam2" style="font-size:12px">待命</span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="primary" id="btnQrCam2" style="font-size:14px;padding:9px">📱 機位 2 QR Code</button>
+          <button class="ghost" id="btnCopyCam2" style="font-size:14px;padding:9px">複製機位 2 連結</button>
+        </div>
+      </div>
+
+      <!-- 機位 3 -->
+      <div class="cam-setup-card" id="cardCam3">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong>🎥 機位 3（特寫）</strong>
+          <span class="hint" id="stCam3" style="font-size:12px">待命</span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="primary" id="btnQrCam3" style="font-size:14px;padding:9px">📱 機位 3 QR Code</button>
+          <button class="ghost" id="btnCopyCam3" style="font-size:14px;padding:9px">複製機位 3 連結</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="qr-panel" id="qrCamPanel">
+      <strong id="qrCamTitle">請用拍攝手機掃描此 QR Code</strong>
+      <div class="hint" style="font-size:13px;margin-top:4px">掃完打開全中文拍攝頁，點紅色「開始拍攝並傳送畫面」即可！</div>
+      <div id="qrCamImg"></div>
+      <div class="qr-url" id="qrCamUrl"></div>
+    </div>
+    <div id="camStatus"></div>
+  </section>
+
+  <!-- 步驟 2：分享直播與錄影下載 -->
+  <section class="host-only">
+    <h2><span class="badge" id="badge3">2</span>分享直播與錄影下載</h2>
+    <p class="hint" style="margin:4px 0">按「開始分享」後，把超短觀眾連結（<code>?w=房號</code>）或 QR Code 傳給家長，點開就能看導播切好的現場轉播！</p>
+    <div class="row row3">
+      <button class="live" id="btnPublish" style="font-size:17px">開始分享</button>
+      <button class="ghost" id="btnCopyView" style="font-size:15px">複製觀眾短連結</button>
+      <button class="ghost" id="btnQrView" style="font-size:15px">📱 觀眾 QR Code</button>
+    </div>
+    <div class="qr-panel" id="qrViewPanel">
+      <strong>家長掃描即可觀看直播</strong>
+      <div id="qrViewImg"></div>
+      <div class="qr-url" id="qrViewUrl"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnRecord" style="font-size:16px">🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）</button>
+    </div>
+    <p class="hint" style="margin:6px 0 0;font-size:13px">💡 會自動錄下導播切好的多機畫面＋比分＋右上時鐘，優先存成 <code>.mp4</code>（iPad Safari 停止後可點「存到 iPad 照片／分享」直接進相簿）。用 iPad mini 建議每場約 15～20 分鐘存一次檔。</p>
+    <div id="outStatus"></div>
+  </section>
+
+  <p class="hint host-only" style="margin-top:14px;font-size:13px">
+    🔒 短網址規則：<code>?w=房號</code> 給家長看直播、<code>?r=房號</code> 給計分員、<code>?c1=房號</code> / <code>?c2=房號</code> / <code>?c3=房號</code> 給 3 支拍攝手機。程式碼內不含任何個資；若想防路人猜到房間，建議房號用 4～6 碼英數組合（如 <code>502a</code>、<code>1229b</code>）。
+  </p>
+</main>
+
+<script>
+"use strict";
+
+/* =========================================================
+ * 0. 產生 iPad 主畫面可愛圖示（Apple Touch Icon）
+ * ========================================================= */
+(function buildAppleTouchIcon() {
+  try {
+    var c = document.createElement("canvas");
+    c.width = 180; c.height = 180;
+    var ctx = c.getContext("2d");
+    var g = ctx.createLinearGradient(0, 0, 180, 180);
+    g.addColorStop(0, "#14509e"); g.addColorStop(1, "#1b6fd1");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 180, 180);
+    ctx.strokeStyle = "#ffd9ae"; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(70, 38); ctx.lineTo(90, 62); ctx.lineTo(110, 38); ctx.stroke();
+    ctx.fillStyle = "#ff8a1e"; ctx.beginPath(); ctx.arc(68, 36, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff4d4f"; ctx.beginPath(); ctx.arc(112, 36, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.roundRect(28, 58, 124, 92, 26); ctx.fill();
+    ctx.fillStyle = "#0d2c52";
+    ctx.beginPath(); ctx.roundRect(40, 70, 100, 68, 18); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(68, 96, 8, 0, Math.PI * 2); ctx.arc(112, 96, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ff8a1e"; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(76, 114); ctx.quadraticCurveTo(90, 128, 104, 114); ctx.stroke();
+    ctx.fillStyle = "#e53935";
+    ctx.beginPath(); ctx.roundRect(108, 74, 28, 15, 7); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(116, 81.5, 4, 0, Math.PI * 2); ctx.fill();
+    var link = document.createElement("link");
+    link.rel = "apple-touch-icon";
+    link.href = c.toDataURL("image/png");
+    document.head.appendChild(link);
+  } catch (e) {}
+})();
+
+/* =========================================================
+ * 1. 超簡潔短網址路由與自訂房間管理
+ *    ?w=房號  -> 家長觀看頁
+ *    ?r=房號  -> 場邊計分遙控器
+ *    ?c1=房號 / ?c2=房號 / ?c3=房號 -> 機位 1 / 2 / 3 攝影機
+ *    ?room=房號 (或無參數) -> 導播主控台
+ * ========================================================= */
+var PRESET_COLORS = [
+  { hex: "#ff8a1e", name: "橘" },
+  { hex: "#1b6fd1", name: "藍" },
+  { hex: "#e53935", name: "紅" },
+  { hex: "#1e8e46", name: "綠" },
+  { hex: "#7c3aed", name: "紫" },
+  { hex: "#eab308", name: "黃" }
+];
+
+var DEFAULT_STATE = {
+  title: "⚾115班際體育競賽🧢五年級樂樂棒球",
+  teamA: "五年2班",
+  teamB: "五年3班",
+  scoreA: 0,
+  scoreB: 0,
+  period: "一上",
+  innings: ["一上", "一下", "二上", "二下"],
+  bases: 0,
+  outs: 0,
+  showBases: true,
+  showOuts: false,
+  cardStyle: "white", // "white"（白底100%等高） | "glass"（無白底深色透明）
+  banner: "冠軍戰",
+  scene: "game",
+  colorA: "#ff8a1e",
+  colorB: "#1b6fd1",
+  baseColorMode: "A",
+  baseColor: "#ff8a1e"
+};
+
+var HOSTS = [
+  { host: "wss://wss.vdo.ninja", wss2: "" },
+  { host: "wss://apibackup.vdo.ninja", wss2: "apibackup.vdo.ninja" }
+];
+
+var params = new URLSearchParams(window.location.search);
+function cleanCode(s) {
+  return String(s || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 20);
+}
+function randShort(len) {
+  var chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  var out = "";
+  for (var i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+// 解析短網址與相容舊格式
+var PAGE_MODE = "host";
+var CAM_SLOT = 1;
+var urlRoom = "";
+
+if (params.has("w")) {
+  PAGE_MODE = "watch";
+  urlRoom = cleanCode(params.get("w"));
+} else if (params.has("r")) {
+  PAGE_MODE = "remote";
+  urlRoom = cleanCode(params.get("r"));
+} else if (params.has("c1") || params.has("c2") || params.has("c3")) {
+  PAGE_MODE = "cam";
+  CAM_SLOT = params.has("c3") ? 3 : (params.has("c2") ? 2 : 1);
+  urlRoom = cleanCode(params.get("c" + CAM_SLOT));
+} else if (params.get("mode")) {
+  PAGE_MODE = params.get("mode");
+  urlRoom = cleanCode(params.get("room"));
+  CAM_SLOT = Number(params.get("slot")) || 1;
+} else {
+  urlRoom = cleanCode(params.get("room"));
+}
+
+var IS_REMOTE = PAGE_MODE === "remote";
+var IS_CAM = PAGE_MODE === "cam";
+var IS_WATCH = PAGE_MODE === "watch";
+var IS_HOST = !IS_REMOTE && !IS_CAM && !IS_WATCH;
+var MY_ID = "dev_" + Math.random().toString(36).slice(2, 10);
+
+function buildRoomConfig(roomCode) {
+  var r = cleanCode(roomCode) || randShort(5);
+  return {
+    room: r,
+    vdoRoom: "lb_" + r,           // 加上固定前綴避免跟全球公開簡單詞（如 123）撞房
+    programStreamId: "lb_" + r + "_live",
+    syncStreamId: "lb_" + r + "_ctrl",
+    camIds: {
+      1: "lb_" + r + "_c1",
+      2: "lb_" + r + "_c2",
+      3: "lb_" + r + "_c3"
+    }
+  };
+}
+
+function initConfig() {
+  var savedRoom = "";
+  try { savedRoom = cleanCode(localStorage.getItem("leleball_dir_room") || ""); } catch (e) {}
+  var room = urlRoom || (IS_HOST ? savedRoom : "") || randShort(5);
+  var cfg = buildRoomConfig(room);
+  if (IS_HOST) {
+    try { localStorage.setItem("leleball_dir_room", cfg.room); } catch (e) {}
+    if (!urlRoom && window.location.protocol !== "file:") {
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set("room", cfg.room);
+        window.history.replaceState({}, "", u.toString());
+      } catch (e) {}
+    }
+  }
+  return cfg;
+}
+
+var CFG = initConfig();
+var STATE_KEY = "leleball_dir_state_" + CFG.room;
+
+function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+function mergeState(base, incoming) {
+  var out = cloneObj(base);
+  if (!incoming || typeof incoming !== "object") return out;
+  Object.keys(base).forEach(function (k) {
+    if (incoming[k] !== undefined && incoming[k] !== null) {
+      if (k === "innings" && Array.isArray(incoming[k]) && incoming[k].length > 0) {
+        out.innings = incoming[k].map(function (x) { return String(x).trim(); }).filter(Boolean);
+      } else if (k === "scoreA" || k === "scoreB" || k === "bases" || k === "outs") {
+        var n = Number(incoming[k]);
+        if (!isNaN(n)) out[k] = Math.max(0, Math.floor(n));
+      } else if (k === "showBases" || k === "showOuts") {
+        out[k] = Boolean(incoming[k]);
+      } else if (typeof base[k] === "string") {
+        out[k] = String(incoming[k]);
+      }
+    }
+  });
+  if (out.outs > 2) out.outs = 0;
+  if (["A", "B", "custom"].indexOf(out.baseColorMode) === -1) out.baseColorMode = "A";
+  if (["white", "glass"].indexOf(out.cardStyle) === -1) out.cardStyle = "white";
+  return out;
+}
+
+function loadInitialState() {
+  if (IS_HOST) {
+    try {
+      var raw = localStorage.getItem(STATE_KEY);
+      if (raw) return mergeState(DEFAULT_STATE, JSON.parse(raw));
+    } catch (e) {}
+  }
+  return cloneObj(DEFAULT_STATE);
+}
+
+var S = loadInitialState();
+var stateVersion = 1;
+var undoStack = [];
+var signalIdx = Number(params.get("h")) === 1 ? 1 : 0;
+var syncHostIdx = signalIdx;
+
+/* 影音、多機導播、分享與錄影變數 */
+var IS_IPAD_OR_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var camHubClient = null, camHubRetryTimer = null;
+var publishClient = null;
+var camStreams = { 1: null, 2: null, 3: null, local: null };
+var camConnected = { 1: false, 2: false, 3: false, local: false };
+var activeCam = "1";          // "1" | "2" | "3" | "local"
+var prevCam = null;
+var transitionStart = 0;
+var useFadeTransition = true;
+var audioMode = "follow";     // "follow" | "cam1" | "mute"
+var publishLive = false, recording = false;
+var recordStartTs = 0, recordTimer = null, recordedBytes = 0;
+var micOn = false;
+var audioCtx = null, audioDest = null, gains = {};
+var programStream = null;
+var recorder = null, recordChunks = [];
+var wakeLockSentinel = null;
+
+/* 跨裝置同步變數 */
+var syncClient = null;
+var syncConnected = false;
+var remotePeers = new Set();
+var activeRemotes = new Map();
+var processedActions = new Set();
+var hostUuid = null;
+var lastSyncedAt = 0;
+var remoteSeq = 0;
+var bc = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function setStatus(id, html, cls) {
+  var el = $(id);
+  if (!el) return;
+  el.innerHTML = html ? '<div class="' + cls + '">' + html + "</div>" : "";
+}
+function timeStr(ts) {
+  var d = ts ? new Date(ts) : new Date();
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+}
+function vibrate(ms) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
+function isLightColor(hex) {
+  if (!hex || hex.charAt(0) !== "#" || hex.length !== 7) return false;
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 175;
+}
+function contrastText(hex) { return isLightColor(hex) ? "#0d2c52" : "#ffffff"; }
+function getActiveBaseColor() {
+  if (S.baseColorMode === "A") return S.colorA || "#ff8a1e";
+  if (S.baseColorMode === "B") return S.colorB || "#1b6fd1";
+  return S.baseColor || "#ff8a1e";
+}
+
+/* =========================================================
+ * 2. 超短網址產生器 & 複製 & QR Code
+ * ========================================================= */
+function baseUrl() {
+  return window.location.href.split("?")[0].split("#")[0];
+}
+function camSlotUrl(slot) {
+  var u = baseUrl() + "?c" + slot + "=" + encodeURIComponent(CFG.room);
+  if (signalIdx === 1) u += "&h=1";
+  return u;
+}
+function viewUrl() {
+  var u = baseUrl() + "?w=" + encodeURIComponent(CFG.room);
+  if (signalIdx === 1) u += "&h=1";
+  return u;
+}
+function remoteControlUrl() {
+  var u = baseUrl() + "?r=" + encodeURIComponent(CFG.room);
+  if (syncHostIdx === 1) u += "&h=1";
+  return u;
+}
+function hostControlUrl() {
+  return baseUrl() + "?room=" + encodeURIComponent(CFG.room);
+}
+
+function copyText(text, btn, doneLabel) {
+  function done() {
+    var old = btn.textContent;
+    btn.textContent = doneLabel;
+    setTimeout(function () { btn.textContent = old; }, 2000);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else {
+    fallback();
+  }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove(); done();
+  }
+}
+
+function loadScript(url) {
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement("script");
+    s.src = url;
+    s.onload = function () { resolve(); };
+    s.onerror = function () { reject(new Error(url)); };
+    document.head.appendChild(s);
+  });
+}
+var sdkPromise = null;
+function loadSdk() {
+  if (window.VDONinjaSDK) return Promise.resolve();
+  if (!sdkPromise) {
+    sdkPromise = loadScript("https://cdn.jsdelivr.net/npm/@vdoninja/sdk@1.6.2/vdoninja-sdk.min.js")
+      .catch(function () { return loadScript("https://unpkg.com/@vdoninja/sdk@1.6.2/vdoninja-sdk.min.js"); });
+  }
+  return sdkPromise;
+}
+var qrPromise = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve();
+  if (!qrPromise) {
+    qrPromise = loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js")
+      .catch(function () { return loadScript("https://unpkg.com/qrcode-generator@1.4.4/qrcode.min.js"); });
+  }
+  return qrPromise;
+}
+async function showQrPanel(panelId, imgBoxId, urlBoxId, url, forceOpen) {
+  var panel = $(panelId);
+  if (!forceOpen && panel.classList.contains("show") && $(urlBoxId).textContent === url) {
+    panel.classList.remove("show");
+    return;
+  }
+  panel.classList.add("show");
+  $(urlBoxId).textContent = url;
+  $(imgBoxId).innerHTML = '<div class="hint">正在產生 QR Code…</div>';
+  try {
+    await loadQrLib();
+    var qr = window.qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    $(imgBoxId).innerHTML = qr.createSvgTag({ cellSize: 5, margin: 4, scalable: true });
+  } catch (e) {
+    $(imgBoxId).innerHTML = '<div class="warn">無法載入 QR Code，請直接複製下方短網址。</div>';
+  }
+}
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise(function (_, reject) { setTimeout(function () { reject(new Error("timeout")); }, ms); })
+  ]);
+}
+
+/* =========================================================
+ * 3. 隊伍色票、狀態更新與 UI 繪製
+ * ========================================================= */
+function buildPalette(containerId, field) {
+  var box = $(containerId);
+  box.innerHTML = "";
+  PRESET_COLORS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "swatch";
+    b.style.background = c.hex; b.title = c.name + "色"; b.dataset.hex = c.hex;
+    b.addEventListener("click", function () { dispatchAction({ kind: "setField", field: field, value: c.hex }); });
+    box.appendChild(b);
+  });
+  var picker = document.createElement("input");
+  picker.type = "color";
+  picker.id = field === "colorA" ? "colorAInput" : "colorBInput";
+  picker.title = "自訂更多顏色";
+  picker.addEventListener("input", function () { dispatchAction({ kind: "setField", field: field, value: this.value }); });
+  box.appendChild(picker);
+}
+buildPalette("paletteA", "colorA");
+buildPalette("paletteB", "colorB");
+
+function saveStateLocal() {
+  if (IS_HOST) { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) {} }
+}
+function pushUndoSnapshot() {
+  undoStack.push(cloneObj(S));
+  if (undoStack.length > 25) undoStack.shift();
+}
+function applyActionLocal(act) {
+  if (!act || !act.kind) return false;
+  switch (act.kind) {
+    case "deltaScore":
+      pushUndoSnapshot();
+      if (act.team === "A") S.scoreA = Math.max(0, S.scoreA + Number(act.delta || 0));
+      if (act.team === "B") S.scoreB = Math.max(0, S.scoreB + Number(act.delta || 0));
+      return true;
+    case "toggleBase":
+      pushUndoSnapshot(); S.bases = S.bases ^ Number(act.bit || 0); return true;
+    case "clearBases":
+      pushUndoSnapshot(); S.bases = 0; return true;
+    case "setOuts":
+      pushUndoSnapshot(); S.outs = Number(act.value || 0);
+      if (S.outs < 0 || S.outs > 2) S.outs = 0; return true;
+    case "setField":
+      if (["period", "scene", "showBases", "showOuts", "baseColorMode", "cardStyle"].indexOf(act.field) !== -1) pushUndoSnapshot();
+      if (act.field in DEFAULT_STATE) { S[act.field] = act.value; return true; }
+      return false;
+    case "setBaseColorCustom":
+      S.baseColorMode = "custom"; S.baseColor = String(act.value || "#ff8a1e"); return true;
+    case "setInnings":
+      if (Array.isArray(act.innings) && act.innings.length > 0) {
+        pushUndoSnapshot();
+        S.innings = act.innings;
+        if (S.innings.indexOf(S.period) === -1) S.period = S.innings[0];
+        if (typeof act.showBases === "boolean") S.showBases = act.showBases;
+        if (typeof act.showOuts === "boolean") S.showOuts = act.showOuts;
+        return true;
+      }
+      return false;
+    case "swap":
+      pushUndoSnapshot();
+      var t = S.teamA; S.teamA = S.teamB; S.teamB = t;
+      var sc = S.scoreA; S.scoreA = S.scoreB; S.scoreB = sc;
+      var c = S.colorA; S.colorA = S.colorB; S.colorB = c;
+      if (S.baseColorMode === "A") S.baseColorMode = "B";
+      else if (S.baseColorMode === "B") S.baseColorMode = "A";
+      return true;
+    case "reset":
+      pushUndoSnapshot();
+      S.scoreA = 0; S.scoreB = 0; S.bases = 0; S.outs = 0;
+      S.period = (S.innings && S.innings[0]) || "一上";
+      return true;
+    case "undo":
+      if (undoStack.length > 0) { S = undoStack.pop(); return true; }
+      return false;
+    default: return false;
+  }
+}
+function dispatchAction(act) {
+  vibrate(14);
+  if (IS_HOST) {
+    if (applyActionLocal(act)) {
+      stateVersion++; saveStateLocal(); renderAllUI(); broadcastStateFromHost();
+    }
+  } else if (IS_REMOTE) {
+    applyActionLocal(act); renderAllUI(); sendActionFromRemote(act);
+  }
+}
+
+var BASE_BITS = [["base1", 1, "一壘"], ["base2", 2, "二壘"], ["base3", 4, "三壘"]];
+var SCENES = [["standby", "待機"], ["game", "比賽中"], ["halftime", "休息"]];
+
+function paintPaletteActive(containerId, currentHex) {
+  var low = (currentHex || "").toLowerCase();
+  $(containerId).querySelectorAll(".swatch").forEach(function (btn) {
+    btn.classList.toggle("active", btn.dataset.hex.toLowerCase() === low);
+  });
+}
+
+function renderAllUI() {
+  var colA = S.colorA || "#ff8a1e";
+  var colB = S.colorB || "#1b6fd1";
+  var activeBaseCol = getActiveBaseColor();
+
+  $("scoreA").textContent = S.scoreA;
+  $("scoreB").textContent = S.scoreB;
+  $("scoreA").style.color = isLightColor(colA) ? "#b87900" : colA;
+  $("scoreB").style.color = isLightColor(colB) ? "#b87900" : colB;
+  $("teamACard").style.borderTopColor = colA;
+  $("teamBCard").style.borderTopColor = colB;
+  $("plusA").style.background = colA; $("plusA").style.color = contrastText(colA);
+  $("plusB").style.background = colB; $("plusB").style.color = contrastText(colB);
+
+  $("colorAInput").value = colA; $("colorBInput").value = colB;
+  paintPaletteActive("paletteA", colA); paintPaletteActive("paletteB", colB);
+
+  if (document.activeElement !== $("titleInput")) $("titleInput").value = S.title;
+  if (document.activeElement !== $("teamAInput")) $("teamAInput").value = S.teamA;
+  if (document.activeElement !== $("teamBInput")) $("teamBInput").value = S.teamB;
+  if (document.activeElement !== $("bannerInput")) $("bannerInput").value = S.banner || "";
+  if (document.activeElement !== $("inningsCustomInput")) $("inningsCustomInput").value = (S.innings || []).join(",");
+
+  // 字卡風格標籤
+  var styleLabel = S.cardStyle === "glass" ? "深色透明底" : "白底等高";
+  $("btnCardStyle").textContent = "字卡：" + styleLabel;
+  $("btnCardStyle").className = "chip small host-only" + (S.cardStyle === "glass" ? " on" : "");
+  $("toggleStyleBtn").textContent = "計分條底色：" + styleLabel;
+  $("toggleStyleBtn").className = "chip small" + (S.cardStyle === "glass" ? " on" : "");
+
+  // 壘包與出局顯示
+  $("basesCol").classList.toggle("hidden", !S.showBases);
+  $("teamsGrid").classList.toggle("no-bases", !S.showBases);
+  $("outsRow").classList.toggle("hidden", !S.showOuts);
+  $("toggleBasesBtn").textContent = "顯示壘包：" + (S.showBases ? "開" : "關");
+  $("toggleBasesBtn").className = "chip small" + (S.showBases ? " on" : "");
+  $("toggleOutsBtn").textContent = "顯示出局燈：" + (S.showOuts ? "開" : "關");
+  $("toggleOutsBtn").className = "chip small" + (S.showOuts ? " orange-on" : "");
+
+  $("dotBaseA").style.background = colA;
+  $("dotBaseB").style.background = colB;
+  $("dotBaseCustom").style.background = S.baseColor || "#ff8a1e";
+  $("baseColorInput").value = S.baseColor || "#ff8a1e";
+  $("btnBaseColorA").classList.toggle("active", S.baseColorMode === "A");
+  $("btnBaseColorB").classList.toggle("active", S.baseColorMode === "B");
+  $("btnBaseColorCustom").classList.toggle("active", S.baseColorMode === "custom");
+
+  var baseNames = [];
+  var lightBase = isLightColor(activeBaseCol);
+  BASE_BITS.forEach(function (cfg) {
+    var el = $(cfg[0]);
+    var on = (S.bases & cfg[1]) !== 0;
+    el.className = "base" + (on ? " on" : "") + (on && lightBase ? " dark-text" : "");
+    el.style.background = on ? activeBaseCol : "#fff";
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on) baseNames.push(cfg[2]);
+  });
+  var basesLabel = baseNames.length ? "壘上：" + baseNames.join("、") : "壘上沒人";
+  $("basesText").textContent = basesLabel;
+
+  $("outDot1").className = "out-dot" + (S.outs >= 1 ? " on" : "");
+  $("outDot2").className = "out-dot" + (S.outs >= 2 ? " on" : "");
+  $("outsText").textContent = S.outs + "出局";
+
+  var innBox = $("inningChips");
+  var currentList = (S.innings && S.innings.length) ? S.innings : DEFAULT_STATE.innings;
+  if (innBox.dataset.sig !== currentList.join("|")) {
+    innBox.dataset.sig = currentList.join("|");
+    innBox.innerHTML = "";
+    currentList.forEach(function (inn) {
+      var b = document.createElement("button");
+      b.className = "chip"; b.textContent = inn; b.dataset.inn = inn;
+      b.addEventListener("click", function () { dispatchAction({ kind: "setField", field: "period", value: inn }); });
+      innBox.appendChild(b);
+    });
+  }
+  Array.prototype.forEach.call(innBox.children, function (b) {
+    b.className = "chip" + (b.dataset.inn === S.period ? " on" : "");
+  });
+  Array.prototype.forEach.call($("sceneChips").children, function (b) {
+    b.className = "chip" + (b.dataset.scene === S.scene ? " on" : "");
+  });
+
+  if (IS_REMOTE) {
+    $("miniTitle").textContent = S.title || "直播賽事";
+    $("miniTeamA").textContent = S.teamA;
+    $("miniTeamB").textContent = S.teamB;
+    $("miniScoreA").textContent = S.scoreA;
+    $("miniScoreB").textContent = S.scoreB;
+    $("miniScoreA").style.color = colA;
+    $("miniScoreB").style.color = colB;
+    $("miniBug").style.borderTopColor = activeBaseCol;
+    $("miniPeriod").textContent = S.period;
+    $("miniBases").textContent = S.showBases ? basesLabel : "";
+    var scObj = SCENES.filter(function (x) { return x[0] === S.scene; })[0];
+    $("miniScene").textContent = "畫面：" + (scObj ? scObj[1] : S.scene);
+  }
+}
+
+/* =========================================================
+ * 4. 跨裝置同步引擎（主控台 ↔ 場邊手機計分遙控器）
+ * ========================================================= */
+function initBroadcastChannel() {
+  if (typeof BroadcastChannel === "undefined") return;
+  try {
+    bc = new BroadcastChannel("leleball_dir_sync_" + CFG.room);
+    bc.onmessage = function (ev) {
+      var msg = ev.data;
+      if (!msg || msg.sender === MY_ID) return;
+      if (IS_HOST) handleHostIncoming(msg, null);
+      else if (IS_REMOTE) handleRemoteIncoming(msg, null);
+    };
+  } catch (e) {}
+}
+function getActiveRemoteCount() {
+  var now = Date.now(), count = 0;
+  activeRemotes.forEach(function (info, id) {
+    if (now - info.lastSeen < 35000) count++;
+    else activeRemotes.delete(id);
+  });
+  return Math.max(count, remotePeers.size);
+}
+function updateSyncStatusUI() {
+  var pill = $("syncPill");
+  if (IS_HOST) {
+    var n = getActiveRemoteCount();
+    if (!syncConnected) {
+      pill.className = "pill sync-wait"; pill.textContent = "同步連線中…";
+      $("hostSyncText").textContent = "正在連接同步伺服器…";
+    } else if (n > 0) {
+      pill.className = "pill sync-ok"; pill.textContent = "🟢 已連 " + n + " 台計分手機";
+      $("hostSyncText").textContent = "🟢 同步正常！目前已連線 " + n + " 台場邊計分手機。";
+      $("badge2").className = "badge done";
+    } else {
+      pill.className = "pill sync-ok"; pill.textContent = "🟢 遠端同步待命中";
+      $("hostSyncText").textContent = "🟢 已就緒！計分短網址：?r=" + CFG.room;
+    }
+  } else if (IS_REMOTE) {
+    var fresh = lastSyncedAt > 0 && (Date.now() - lastSyncedAt < 30000);
+    if (syncConnected && fresh) {
+      pill.className = "pill sync-ok"; pill.textContent = "🟢 已連線導播台";
+      $("miniSyncTime").textContent = "✓ 已同步 " + timeStr(lastSyncedAt);
+      setStatus("remoteStatusBox", "", "");
+    } else if (syncConnected) {
+      pill.className = "pill sync-wait"; pill.textContent = "🟡 等待導播台回應…";
+      $("miniSyncTime").textContent = "尋找房號 " + CFG.room + " 中…";
+      setStatus("remoteStatusBox", "已連上伺服器，正在尋找房號 <code>" + esc(CFG.room) + "</code> 的導播主控台。", "warn");
+    } else {
+      pill.className = "pill sync-err"; pill.textContent = "🔴 連線中斷";
+      $("miniSyncTime").textContent = "尚未連上導播台";
+      setStatus("remoteStatusBox", "同步尚未連上，請確認網路或點下方重新連線。", "err");
+    }
+  }
+}
+function broadcastStateFromHost(targetUuid) {
+  var payload = { type: "score_state", version: stateVersion, sender: MY_ID, ts: Date.now(), state: S };
+  if (bc) { try { bc.postMessage(payload); } catch (e) {} }
+  if (syncClient && syncConnected) {
+    try {
+      if (targetUuid) {
+        syncClient.sendData(payload, { uuid: targetUuid, allowFallback: true });
+      } else {
+        var sentUuids = new Set();
+        remotePeers.forEach(function (u) { sentUuids.add(u); try { syncClient.sendData(payload, { uuid: u, allowFallback: true }); } catch (e) {} });
+        activeRemotes.forEach(function (info) {
+          if (info.uuid && !sentUuids.has(info.uuid)) { sentUuids.add(info.uuid); try { syncClient.sendData(payload, { uuid: info.uuid, allowFallback: true }); } catch (e) {} }
+        });
+        syncClient.sendData(payload, { allowFallback: true });
+      }
+    } catch (e) {}
+  }
+}
+function handleHostIncoming(msg, fromUuid) {
+  if (!msg || typeof msg !== "object" || msg.sender === MY_ID) return;
+  if (msg.sender) { activeRemotes.set(msg.sender, { lastSeen: Date.now(), uuid: fromUuid || null }); updateSyncStatusUI(); }
+  if (msg.type === "score_hello" || msg.type === "score_ping") { broadcastStateFromHost(fromUuid || null); return; }
+  if (msg.type === "score_action" && msg.action) {
+    var actionKey = (msg.sender || "r") + ":" + String(msg.seq || Date.now());
+    if (processedActions.has(actionKey)) return;
+    processedActions.add(actionKey);
+    if (processedActions.size > 400) processedActions.delete(processedActions.values().next().value);
+    if (applyActionLocal(msg.action)) { stateVersion++; saveStateLocal(); renderAllUI(); }
+    broadcastStateFromHost();
+  }
+}
+function sendActionFromRemote(act) {
+  remoteSeq++;
+  var payload = { type: "score_action", sender: MY_ID, seq: remoteSeq, ts: Date.now(), action: act };
+  if (bc) { try { bc.postMessage(payload); } catch (e) {} }
+  if (syncClient && syncConnected) {
+    try { syncClient.sendData(payload, hostUuid ? { uuid: hostUuid, allowFallback: true } : { allowFallback: true }); } catch (e) {}
+  }
+}
+function sendRemoteHello() {
+  var payload = { type: "score_hello", sender: MY_ID, ts: Date.now() };
+  if (bc) { try { bc.postMessage(payload); } catch (e) {} }
+  if (syncClient && syncConnected) {
+    try { syncClient.sendData(payload, hostUuid ? { uuid: hostUuid, allowFallback: true } : { allowFallback: true }); } catch (e) {}
+  }
+}
+function handleRemoteIncoming(msg, fromUuid) {
+  if (!msg || typeof msg !== "object" || msg.sender === MY_ID) return;
+  if (fromUuid) hostUuid = fromUuid;
+  if (msg.type === "score_state" && msg.state) {
+    S = mergeState(DEFAULT_STATE, msg.state);
+    stateVersion = Math.max(stateVersion, Number(msg.version || 1));
+    lastSyncedAt = Date.now();
+    renderAllUI(); updateSyncStatusUI();
+  }
+}
+async function startSyncEngine() {
+  if (syncClient) { var old = syncClient; syncClient = null; try { await old.disconnect(); } catch (e) {} }
+  syncConnected = false; remotePeers.clear(); updateSyncStatusUI();
+  try { await loadSdk(); }
+  catch (e) { updateSyncStatusUI(); return; }
+
+  var tryOrder = syncHostIdx === 1 ? [1, 0] : [0, 1];
+  for (var idx = 0; idx < tryOrder.length; idx++) {
+    var hi = tryOrder[idx];
+    var client = new window.VDONinjaSDK({
+      salt: "vdo.ninja", password: false,
+      label: IS_REMOTE ? "計分遙控器" : "導播主控台",
+      host: HOSTS[hi].host
+    });
+    client.on("dataChannelOpen", function (e) {
+      var uuid = e && e.detail && e.detail.uuid;
+      if (IS_HOST) { if (uuid) remotePeers.add(uuid); updateSyncStatusUI(); broadcastStateFromHost(uuid || null); }
+      else if (IS_REMOTE) { if (uuid) hostUuid = uuid; sendRemoteHello(); updateSyncStatusUI(); }
+    });
+    client.on("dataChannelClose", function (e) {
+      var uuid = e && e.detail && e.detail.uuid;
+      if (IS_HOST && uuid) { remotePeers.delete(uuid); updateSyncStatusUI(); }
+    });
+    client.on("peerDisconnected", function (e) {
+      var uuid = e && e.detail && e.detail.uuid;
+      if (IS_HOST && uuid) { remotePeers.delete(uuid); updateSyncStatusUI(); }
+    });
+    client.on("dataReceived", function (e) {
+      var data = e && e.detail && e.detail.data;
+      var uuid = e && e.detail && e.detail.uuid;
+      if (IS_HOST) handleHostIncoming(data, uuid);
+      else if (IS_REMOTE) handleRemoteIncoming(data, uuid);
+    });
+    try {
+      await withTimeout(client.connect(), 9000);
+      await client.joinRoom({ room: CFG.vdoRoom, password: false });
+      if (IS_HOST) await client.announce({ streamID: CFG.syncStreamId, label: "score_host" });
+      else await client.view(CFG.syncStreamId, { audio: false, video: false, dataOnly: true, label: "計分員" });
+      syncHostIdx = hi; syncClient = client; syncConnected = true;
+      updateSyncStatusUI();
+      if (IS_REMOTE) sendRemoteHello(); else broadcastStateFromHost();
+      return;
+    } catch (e) { try { await client.disconnect(); } catch (_e) {} }
+  }
+  syncConnected = false; updateSyncStatusUI();
+}
+setInterval(function () {
+  if (IS_REMOTE) { if (syncConnected) sendRemoteHello(); }
+  else if (IS_HOST) { updateSyncStatusUI(); }
+}, 8000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && IS_REMOTE) {
+    if (syncConnected) sendRemoteHello(); else startSyncEngine();
+  }
+});
+
+/* =========================================================
+ * 5. 綁定比分、班級、隊色、壘包、字卡風格事件
+ * ========================================================= */
+SCENES.forEach(function (cfg) {
+  var b = document.createElement("button");
+  b.className = "chip"; b.textContent = cfg[1]; b.dataset.scene = cfg[0];
+  b.addEventListener("click", function () { dispatchAction({ kind: "setField", field: "scene", value: cfg[0] }); });
+  $("sceneChips").appendChild(b);
+});
+$("plusA").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "A", delta: 1 }); });
+$("minusA").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "A", delta: -1 }); });
+$("plusB").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "B", delta: 1 }); });
+$("minusB").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "B", delta: -1 }); });
+BASE_BITS.forEach(function (cfg) {
+  $(cfg[0]).addEventListener("click", function () { dispatchAction({ kind: "toggleBase", bit: cfg[1] }); });
+});
+$("btnClearBases").addEventListener("click", function () { dispatchAction({ kind: "clearBases" }); });
+$("btnBaseColorA").addEventListener("click", function () { dispatchAction({ kind: "setField", field: "baseColorMode", value: "A" }); });
+$("btnBaseColorB").addEventListener("click", function () { dispatchAction({ kind: "setField", field: "baseColorMode", value: "B" }); });
+$("btnBaseColorCustom").addEventListener("click", function () { dispatchAction({ kind: "setField", field: "baseColorMode", value: "custom" }); });
+$("baseColorInput").addEventListener("input", function () { dispatchAction({ kind: "setBaseColorCustom", value: this.value }); });
+$("outDot1").addEventListener("click", function () { dispatchAction({ kind: "setOuts", value: S.outs === 1 ? 0 : 1 }); });
+$("outDot2").addEventListener("click", function () { dispatchAction({ kind: "setOuts", value: S.outs === 2 ? 1 : 2 }); });
+
+function toggleCardStyle() {
+  dispatchAction({ kind: "setField", field: "cardStyle", value: S.cardStyle === "white" ? "glass" : "white" });
+}
+$("btnCardStyle").addEventListener("click", toggleCardStyle);
+$("toggleStyleBtn").addEventListener("click", toggleCardStyle);
+
+function bindDebouncedText(inputId, field) {
+  var timer = null;
+  $(inputId).addEventListener("input", function () {
+    var val = this.value;
+    S[field] = val;
+    if (IS_REMOTE) renderAllUI();
+    clearTimeout(timer);
+    timer = setTimeout(function () { dispatchAction({ kind: "setField", field: field, value: val }); }, 140);
+  });
+}
+bindDebouncedText("titleInput", "title");
+bindDebouncedText("teamAInput", "teamA");
+bindDebouncedText("teamBInput", "teamB");
+bindDebouncedText("bannerInput", "banner");
+
+$("btnSwap").addEventListener("click", function () { dispatchAction({ kind: "swap" }); });
+$("btnUndo").addEventListener("click", function () { dispatchAction({ kind: "undo" }); });
+$("btnReset").addEventListener("click", function () {
+  if (!window.confirm("確定要開始新的一場嗎？比分、壘包、出局數會歸零。")) return;
+  dispatchAction({ kind: "reset" });
+});
+$("toggleBasesBtn").addEventListener("click", function () { dispatchAction({ kind: "setField", field: "showBases", value: !S.showBases }); });
+$("toggleOutsBtn").addEventListener("click", function () { dispatchAction({ kind: "setField", field: "showOuts", value: !S.showOuts }); });
+$("btnApplyInnings").addEventListener("click", function () {
+  var list = $("inningsCustomInput").value.split(/[,，、\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  if (list.length === 0) return;
+  dispatchAction({ kind: "setInnings", innings: list });
+});
+document.querySelectorAll("[data-preset]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var p = this.dataset.preset;
+    if (p === "lele") dispatchAction({ kind: "setInnings", innings: ["一上", "一下", "二上", "二下"], showBases: true, showOuts: false });
+    else if (p === "baseball") dispatchAction({ kind: "setInnings", innings: ["一上", "一下", "二上", "二下", "三上", "三下", "四上", "四下", "五上", "五下", "六上", "六下"], showBases: true, showOuts: true });
+    else if (p === "basket") dispatchAction({ kind: "setInnings", innings: ["第一節", "第二節", "第三節", "第四節", "延長賽"], showBases: false, showOuts: false });
+    else if (p === "volley") dispatchAction({ kind: "setInnings", innings: ["第一局", "第二局", "第三局", "決勝局"], showBases: false, showOuts: false });
+  });
+});
+
+/* =========================================================
+ * 6. 音訊混音、多機導播切換、分享與 MP4 錄影（主控台）
+ * ========================================================= */
+async function syncWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  try {
+    if (publishLive || recording) {
+      if (!wakeLockSentinel) {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", function () { wakeLockSentinel = null; });
+      }
+    } else if (wakeLockSentinel) {
+      await wakeLockSentinel.release(); wakeLockSentinel = null;
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && IS_HOST && (publishLive || recording)) syncWakeLock();
+});
+
+function ensureAudio() {
+  if (audioCtx) { audioCtx.resume(); return; }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioDest = audioCtx.createMediaStreamDestination();
+  try {
+    var osc = audioCtx.createOscillator();
+    var silentGain = audioCtx.createGain();
+    silentGain.gain.value = 0;
+    osc.connect(silentGain); silentGain.connect(audioDest); osc.start();
+  } catch (e) {}
+  ["1", "2", "3", "local"].forEach(function (k) {
+    if (camStreams[k]) attachAudio(k, camStreams[k]);
+  });
+  updateAudioRouting();
+}
+function attachAudio(key, stream) {
+  if (!audioCtx || !stream || stream.getAudioTracks().length === 0) return;
+  if (gains[key]) { try { gains[key].disconnect(); } catch (e) {} }
+  var src = audioCtx.createMediaStreamSource(stream);
+  var gain = audioCtx.createGain();
+  gain.gain.value = 0;
+  src.connect(gain); gain.connect(audioDest);
+  gains[key] = gain;
+  updateAudioRouting();
+}
+function updateAudioRouting() {
+  ["1", "2", "3"].forEach(function (k) {
+    if (!gains[k]) return;
+    if (audioMode === "mute") gains[k].gain.value = 0;
+    else if (audioMode === "cam1") gains[k].gain.value = (k === "1") ? 0.9 : 0;
+    else gains[k].gain.value = (activeCam === k) ? 0.9 : 0;
+  });
+  if (gains.local) {
+    gains.local.gain.value = (micOn && audioMode !== "mute") ? 0.9 : 0;
+  }
+}
+function ensureProgramStream() {
+  if (programStream) return programStream;
+  ensureAudio();
+  programStream = $("program").captureStream(30);
+  audioDest.stream.getAudioTracks().forEach(function (t) { programStream.addTrack(t); });
+  return programStream;
+}
+
+function getCamVideoEl(camKey) {
+  if (camKey === "1") return $("camVideo1");
+  if (camKey === "2") return $("camVideo2");
+  if (camKey === "3") return $("camVideo3");
+  return $("localVideo");
+}
+function switchActiveCam(camKey) {
+  camKey = String(camKey);
+  if (activeCam === camKey) return;
+  vibrate(15);
+  prevCam = activeCam;
+  activeCam = camKey;
+  transitionStart = useFadeTransition ? Date.now() : 0;
+  paintDirectorTiles();
+  updateAudioRouting();
+}
+function paintDirectorTiles() {
+  var keys = ["1", "2", "3", "local"];
+  var labels = { "1": "CAM 1", "2": "CAM 2", "3": "CAM 3", "local": "本機" };
+  var tileIds = { "1": "tileCam1", "2": "tileCam2", "3": "tileCam3", "local": "tileLocal" };
+  var tagIds = { "1": "tagCam1", "2": "tagCam2", "3": "tagCam3", "local": "tagLocal" };
+  keys.forEach(function (k) {
+    var tile = $(tileIds[k]);
+    var tag = $(tagIds[k]);
+    var isOn = activeCam === k;
+    tile.classList.toggle("on-air", isOn);
+    tile.classList.toggle("has-video", !!camConnected[k]);
+    tag.textContent = isOn ? "ON AIR" : labels[k];
+  });
+  var connectedCount = (camConnected[1] ? 1 : 0) + (camConnected[2] ? 1 : 0) + (camConnected[3] ? 1 : 0) + (camConnected.local ? 1 : 0);
+  $("badge1").className = "badge" + (connectedCount > 0 ? " done" : "");
+  $("badge1").textContent = connectedCount > 0 ? "✓" : "1";
+}
+
+if (IS_HOST) {
+  // 自訂房間設定
+  $("roomInput").value = CFG.room;
+  $("shortPreviewHint").textContent = "觀眾短碼：?w=" + CFG.room;
+  if (window.location.protocol === "file:") $("fileProtoWarn").classList.remove("hidden");
+
+  function applyRoomCode(newCode) {
+    var cleaned = cleanCode(newCode);
+    if (!cleaned) { window.alert("房間號碼請輸入英文字母或數字（例如 502、bdes5）。"); return; }
+    if (cleaned === CFG.room) return;
+    try { localStorage.setItem("leleball_dir_room", cleaned); } catch (e) {}
+    window.location.href = baseUrl() + "?room=" + encodeURIComponent(cleaned);
+  }
+  $("btnApplyRoom").addEventListener("click", function () { applyRoomCode($("roomInput").value); });
+  $("roomInput").addEventListener("keydown", function (e) { if (e.key === "Enter") applyRoomCode(this.value); });
+  $("btnRandomRoom").addEventListener("click", function () { applyRoomCode(randShort(5)); });
+
+  // 導播機位點選與鍵盤 1/2/3/4 快捷切換
+  document.querySelectorAll(".cam-tile").forEach(function (tile) {
+    tile.addEventListener("click", function () { switchActiveCam(this.dataset.cam); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
+    if (e.key === "1" || e.key === "2" || e.key === "3") switchActiveCam(e.key);
+    else if (e.key === "4") switchActiveCam("local");
+  });
+  $("btnTransitionMode").addEventListener("click", function () {
+    useFadeTransition = !useFadeTransition;
+    this.textContent = useFadeTransition ? "✨ 淡入淡出轉場" : "⚡ 直接切換";
+    this.classList.toggle("on", useFadeTransition);
+  });
+  $("btnAudioFollow").addEventListener("click", function () {
+    if (audioMode === "follow") { audioMode = "cam1"; this.textContent = "🔊 聲音：鎖定機位1"; this.classList.add("on"); }
+    else if (audioMode === "cam1") { audioMode = "mute"; this.textContent = "🔇 聲音：靜音"; this.classList.remove("on"); }
+    else { audioMode = "follow"; this.textContent = "🔊 聲音：跟隨畫面"; this.classList.remove("on"); }
+    updateAudioRouting();
+  });
+
+  // 遠端計分遙控器按鈕
+  $("btnHostResync").addEventListener("click", function () { startSyncEngine(); });
+  $("btnCopyRemote").addEventListener("click", function () { copyText(remoteControlUrl(), this, "✓ 已複製計分短連結"); });
+  $("btnQrRemote").addEventListener("click", function () { showQrPanel("qrRemotePanel", "qrRemoteImg", "qrRemoteUrl", remoteControlUrl(), false); });
+  $("btnTestRemoteTab").addEventListener("click", function () { window.open(remoteControlUrl(), "_blank"); });
+
+  // 步驟 1：多機位接收（單一 SDK 連線同時接 3 支攝影機手機！）
+  var localFacing = "environment";
+
+  function disconnectCamHub() {
+    clearInterval(camHubRetryTimer); camHubRetryTimer = null;
+    var c = camHubClient; camHubClient = null;
+    [1, 2, 3].forEach(function (slot) {
+      if (camStreams[slot]) camStreams[slot].getTracks().forEach(function (t) { t.stop(); });
+      camStreams[slot] = null;
+      camConnected[slot] = false;
+      $("camVideo" + slot).srcObject = null;
+      $("stCam" + slot).textContent = "待命";
+      $("cardCam" + slot).classList.remove("connected");
+    });
+    $("btnReceiveAll").textContent = "📡 開始接收多機畫面";
+    paintDirectorTiles();
+    setStatus("camStatus", "", "");
+    if (c) c.disconnect().catch(function () {});
+  }
+
+  function findSlotByStreamId(sid) {
+    if (!sid) return null;
+    for (var s = 1; s <= 3; s++) {
+      if (sid === CFG.camIds[s] || sid.indexOf(CFG.camIds[s]) === 0) return s;
+    }
+    return null;
+  }
+
+  async function connectCamHub() {
+    if (camHubClient) return;
+    setStatus("camStatus", "", "");
+    ensureAudio();
+    try { await loadSdk(); }
+    catch (e) { setStatus("camStatus", "連線程式載入失敗，請確認這台裝置有網路。", "err"); return; }
+
+    var btn = $("btnReceiveAll");
+    for (var i = 0; i < HOSTS.length; i++) {
+      btn.textContent = i === 0 ? "正在連接多機接收伺服器…" : "換備用伺服器連接中…";
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: "導播主控台", host: HOSTS[i].host });
+      var fallbackStreams = { 1: new MediaStream(), 2: new MediaStream(), 3: new MediaStream() };
+
+      client.on("track", function (e) {
+        var track = e && e.detail && e.detail.track;
+        if (!track) return;
+        var slot = findSlotByStreamId(e.detail.streamID);
+        if (!slot) {
+          // 備援：若未標明 streamID，分配給第一個尚未連線的機位
+          slot = !camConnected[1] ? 1 : (!camConnected[2] ? 2 : 3);
+        }
+        var srcStream = (e.detail.streams && e.detail.streams[0]) ? e.detail.streams[0] : fallbackStreams[slot];
+        if (srcStream === fallbackStreams[slot]) {
+          fallbackStreams[slot].addTrack(track);
+          track.addEventListener("ended", function () { fallbackStreams[slot].removeTrack(track); });
+        }
+        camStreams[slot] = srcStream;
+        if (track.kind === "video") {
+          var v = $("camVideo" + slot);
+          v.muted = true;
+          v.srcObject = srcStream;
+          v.play().catch(function () {});
+          camConnected[slot] = true;
+          $("cardCam" + slot).classList.add("connected");
+          $("stCam" + slot).textContent = "🟢 已連線";
+          v.onloadedmetadata = function () {
+            if (v.videoWidth) $("stCam" + slot).textContent = "🟢 " + v.videoWidth + "×" + v.videoHeight;
+          };
+          // 若目前主畫面還沒影像，自動切到剛進來的這台機位
+          if (!camConnected[activeCam]) switchActiveCam(String(slot));
+          paintDirectorTiles();
+          setStatus("camStatus", "🟢 機位 " + slot + " 畫面已進來 ✓ 點上方導播格就能隨時切換機位！", "ok");
+        } else if (track.kind === "audio") {
+          attachAudio(String(slot), srcStream);
+        }
+      });
+
+      function pullMissingCams() {
+        if (camHubClient !== client) return;
+        [1, 2, 3].forEach(function (s) {
+          if (!camConnected[s]) {
+            client.view(CFG.camIds[s], { audio: true, video: true, label: "導播主控台" }).catch(function () {});
+          }
+        });
+      }
+
+      client.on("streamAdded", function (e) {
+        var slot = findSlotByStreamId(e && e.detail && e.detail.streamID);
+        if (slot && !camConnected[slot]) client.view(CFG.camIds[slot], { audio: true, video: true, label: "導播主控台" }).catch(function () {});
+      });
+      client.on("videoaddedtoroom", function (e) {
+        var slot = findSlotByStreamId(e && e.detail && e.detail.streamID);
+        if (slot && !camConnected[slot]) client.view(CFG.camIds[slot], { audio: true, video: true, label: "導播主控台" }).catch(function () {});
+      });
+      client.on("listing", function () { pullMissingCams(); });
+
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.vdoRoom, password: false });
+        signalIdx = i;
+        camHubClient = client;
+        btn.textContent = "🟢 多機接收待機中（點此中斷全部）";
+        setStatus("camStatus", "已連上伺服器 ✓ 請用手機掃下方機位 1／2／3 的 QR Code 並點「開始拍攝」，畫面就會自動進到上方導播格。", "ok");
+        pullMissingCams();
+        camHubRetryTimer = setInterval(pullMissingCams, 4000);
+        return;
+      } catch (e) {
+        try { await client.disconnect(); } catch (_e) {}
+      }
+    }
+    btn.textContent = "📡 開始接收多機畫面";
+    setStatus("camStatus", "伺服器連不上，請確認網路或改連手機熱點再試。", "err");
+  }
+
+  $("btnReceiveAll").addEventListener("click", function () {
+    if (camHubClient) disconnectCamHub();
+    else connectCamHub();
+  });
+
+  [1, 2, 3].forEach(function (slot) {
+    var slotNames = { 1: "機位 1（全景）", 2: "機位 2（本壘）", 3: "機位 3（特寫）" };
+    $("btnQrCam" + slot).addEventListener("click", function () {
+      if (!camHubClient) connectCamHub();
+      $("qrCamTitle").textContent = "請用【" + slotNames[slot] + "】手機掃描此 QR Code";
+      showQrPanel("qrCamPanel", "qrCamImg", "qrCamUrl", camSlotUrl(slot), true);
+    });
+    $("btnCopyCam" + slot).addEventListener("click", function () {
+      if (!camHubClient) connectCamHub();
+      copyText(camSlotUrl(slot), this, "✓ 已複製機位 " + slot);
+    });
+  });
+
+  async function openLocalCamera() {
+    if (camStreams.local) { camStreams.local.getTracks().forEach(function (t) { t.stop(); }); camStreams.local = null; }
+    ensureAudio();
+    try {
+      camStreams.local = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: localFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
+    } catch (e1) {
+      camStreams.local = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: localFacing } }, audio: false });
+    }
+    var v = $("localVideo");
+    v.muted = true; v.srcObject = camStreams.local;
+    await v.play().catch(function () {});
+    attachAudio("local", camStreams.local);
+    camConnected.local = true;
+    $("btnLocal").textContent = "關閉本機鏡頭";
+    $("btnLocalFlip").classList.remove("hidden");
+    if (!camConnected[activeCam]) switchActiveCam("local");
+    paintDirectorTiles();
+  }
+  $("btnLocal").addEventListener("click", async function () {
+    if (camStreams.local) {
+      camStreams.local.getTracks().forEach(function (t) { t.stop(); });
+      camStreams.local = null; camConnected.local = false;
+      $("localVideo").srcObject = null;
+      this.textContent = "開啟這台本機鏡頭";
+      $("btnLocalFlip").classList.add("hidden");
+      paintDirectorTiles();
+      return;
+    }
+    try { await openLocalCamera(); }
+    catch (e) { setStatus("camStatus", "無法開啟本機鏡頭，請允許相機權限。", "err"); }
+  });
+  $("btnLocalFlip").addEventListener("click", async function () {
+    localFacing = localFacing === "environment" ? "user" : "environment";
+    try { await openLocalCamera(); } catch (e) {}
+  });
+  $("btnMic").addEventListener("click", function () {
+    micOn = !micOn;
+    this.textContent = "🎤 本機麥克風 " + (micOn ? "開" : "關");
+    this.className = "chip host-only" + (micOn ? " on" : "");
+    ensureAudio(); updateAudioRouting();
+  });
+
+  // 步驟 2：分享直播與 MP4 錄影下載
+  function paintLive() {
+    var pill = $("livePill");
+    if (publishLive && recording) { pill.textContent = "🔴 分享＋錄影中"; pill.className = "pill host-only livepill"; }
+    else if (publishLive) { pill.textContent = "🔴 分享直播中"; pill.className = "pill host-only livepill"; }
+    else if (recording) { pill.textContent = "🎬 錄影中"; pill.className = "pill host-only livepill"; }
+    else { pill.textContent = "還沒開始播"; pill.className = "pill host-only"; }
+    var active = publishLive || recording;
+    $("badge3").className = "badge" + (active ? " done" : "");
+    $("badge3").textContent = active ? "✓" : "2";
+    syncWakeLock();
+  }
+  $("btnPublish").addEventListener("click", async function () {
+    if (publishClient) {
+      var c = publishClient; publishClient = null; publishLive = false;
+      this.textContent = "開始分享"; paintLive();
+      try { await c.disconnect(); } catch (e) {}
+      setStatus("outStatus", "已停止分享直播。", "ok");
+      return;
+    }
+    this.textContent = "準備中…";
+    try { await loadSdk(); }
+    catch (e) { this.textContent = "開始分享"; setStatus("outStatus", "連線程式載入失敗，請確認網路。", "err"); return; }
+    for (var i = 0; i < HOSTS.length; i++) {
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: S.title, host: HOSTS[i].host });
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.vdoRoom, password: false });
+        await client.publish(ensureProgramStream(), { room: CFG.vdoRoom, streamID: CFG.programStreamId, password: false, label: S.title });
+        signalIdx = i; publishClient = client; publishLive = true;
+        this.textContent = "分享中 — 點此停止"; paintLive();
+        setStatus("outStatus", "分享中 ✓ 觀眾短連結：<code>?w=" + esc(CFG.room) + "</code>（點「複製觀眾短連結」或「📱 觀眾 QR Code」傳給家長）", "ok");
+        return;
+      } catch (e) { try { await client.disconnect(); } catch (_e) {} }
+    }
+    this.textContent = "開始分享";
+    setStatus("outStatus", "分享失敗，請換個網路再試。", "err");
+  });
+  $("btnCopyView").addEventListener("click", function () { copyText(viewUrl(), this, "✓ 已複製觀眾短連結"); });
+  $("btnQrView").addEventListener("click", function () { showQrPanel("qrViewPanel", "qrViewImg", "qrViewUrl", viewUrl(), false); });
+
+  function formatElapsed(ms) {
+    var sec = Math.max(0, Math.floor(ms / 1000));
+    return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+  }
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === "undefined") return "";
+    var candidates = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4;codecs=h264,aac",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {}
+    }
+    return "";
+  }
+  function createSafeRecorder(stream, mime) {
+    var bitrate = IS_IPAD_OR_IOS ? 2500000 : 4500000;
+    var tries = [];
+    if (mime) { tries.push({ mimeType: mime, videoBitsPerSecond: bitrate, audioBitsPerSecond: 128000 }); tries.push({ mimeType: mime }); }
+    tries.push({ videoBitsPerSecond: bitrate }); tries.push({});
+    for (var i = 0; i < tries.length; i++) {
+      try { return new MediaRecorder(stream, tries[i]); } catch (e) {}
+    }
+    return null;
+  }
+  $("btnRecord").addEventListener("click", function () {
+    var btn = this;
+    if (recording) { if (recorder && recorder.state !== "inactive") recorder.stop(); return; }
+    if (typeof MediaRecorder === "undefined") {
+      setStatus("outStatus", "這台瀏覽器不支援錄影，iPad 請用 Safari，電腦請用 Chrome／Edge。", "err"); return;
+    }
+    ensureAudio();
+    var stream = ensureProgramStream();
+    var chosenMime = pickRecorderMime();
+    recorder = createSafeRecorder(stream, chosenMime);
+    if (!recorder) { setStatus("outStatus", "無法啟動錄影器，請重新整理後再試。", "err"); return; }
+
+    recordChunks = []; recordedBytes = 0;
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size > 0) { recordChunks.push(e.data); recordedBytes += e.data.size; } };
+    recorder.onerror = function (e) {
+      recording = false; clearInterval(recordTimer);
+      btn.className = "primary"; btn.textContent = "🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）";
+      paintLive();
+      setStatus("outStatus", "錄影中斷：" + esc(e && e.error ? e.error.message : "記憶體不足或裝置不支援"), "err");
+    };
+    recorder.onstop = function () {
+      recording = false; clearInterval(recordTimer);
+      btn.className = "primary"; btn.textContent = "🎬 開始錄影（優先存成 .mp4，iPad 可直接播放）";
+      paintLive();
+      var actualMime = (recorder && recorder.mimeType) || chosenMime || "video/mp4";
+      var isMp4 = actualMime.toLowerCase().indexOf("mp4") !== -1;
+      var ext = isMp4 ? "mp4" : "webm";
+      var blob = new Blob(recordChunks, { type: actualMime });
+      if (blob.size === 0) { setStatus("outStatus", "錄影檔案為空，請至少錄製 2 秒後再停止。", "err"); return; }
+      var sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
+      var d = new Date();
+      var stamp = String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "_" +
+                  String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+      var filename = (S.title || "直播").replace(/[\\/:*?"<>|]/g, "_") + "_" + stamp + "." + ext;
+      var blobUrl = URL.createObjectURL(blob);
+
+      var box = $("outStatus"); box.innerHTML = "";
+      var wrap = document.createElement("div"); wrap.className = "row row2"; wrap.style.marginTop = "10px";
+      var a = document.createElement("a");
+      a.href = blobUrl; a.download = filename;
+      a.textContent = "⬇️ 下載影片檔（" + sizeMB + " MB，." + ext + "）";
+      a.style.cssText = "display:flex;align-items:center;justify-content:center;text-align:center;background:#ff8a1e;color:#fff;border-radius:12px;padding:13px 14px;text-decoration:none;font-weight:900;font-size:15px;min-height:46px";
+      wrap.appendChild(a);
+      try {
+        var fileObj = new File([blob], filename, { type: actualMime });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          var shareBtn = document.createElement("button");
+          shareBtn.type = "button"; shareBtn.className = "success"; shareBtn.style.fontSize = "15px";
+          shareBtn.textContent = "📤 存到 iPad 照片／分享";
+          shareBtn.addEventListener("click", async function () {
+            try { await navigator.share({ files: [fileObj], title: filename }); } catch (err) {}
+          });
+          wrap.appendChild(shareBtn);
+        }
+      } catch (e) {}
+      box.appendChild(wrap);
+      var tip = document.createElement("div"); tip.className = "ok";
+      tip.textContent = isMp4 ? "✓ 錄影完成（.mp4 格式，iPad 與手機皆可直接播放）。" : "✓ 錄影完成（.webm 格式）。";
+      box.appendChild(tip);
+    };
+    try { recorder.start(1000); } catch (e) { recorder.start(); }
+    recording = true; recordStartTs = Date.now();
+    btn.className = "live"; btn.textContent = "🔴 錄影中 00:00 — 點此停止並存檔";
+    paintLive();
+    recordTimer = setInterval(function () {
+      if (recording) {
+        var mbText = recordedBytes > 0 ? "（約 " + (recordedBytes / (1024 * 1024)).toFixed(1) + " MB）" : "";
+        btn.textContent = "🔴 錄影中 " + formatElapsed(Date.now() - recordStartTs) + mbText + " — 點此停止並存檔";
+      }
+    }, 500);
+  });
+} else if (IS_REMOTE) {
+  document.body.classList.add("remote-mode");
+  document.title = "📱 計分遙控器｜房號 " + CFG.room;
+  $("appTitle").textContent = "場邊計分遙控器（" + CFG.room + "）";
+  $("step2Title").textContent = "即時控分（同步到導播台）";
+  document.querySelectorAll(".host-only").forEach(function (el) { el.classList.add("hidden"); });
+  document.querySelectorAll(".remote-only").forEach(function (el) { el.classList.remove("hidden"); });
+  $("btnRemoteReconnect").addEventListener("click", function () { startSyncEngine(); });
+  $("btnBackHost").addEventListener("click", function () {
+    if (window.confirm("確定要切換成導播主控台介面嗎？")) window.location.href = hostControlUrl();
+  });
+} else if (IS_CAM) {
+  var slotTitles = { 1: "機位 1（全景）", 2: "機位 2（本壘）", 3: "機位 3（特寫）" };
+  document.body.classList.add("remote-mode");
+  document.title = "🎥 " + slotTitles[CAM_SLOT] + "｜房號 " + CFG.room;
+  $("appTitle").textContent = slotTitles[CAM_SLOT];
+  $("camPageTitle").textContent = slotTitles[CAM_SLOT] + " — 房號 " + CFG.room;
+  $("syncPill").className = "pill sync-wait"; $("syncPill").textContent = "準備拍攝";
+  document.querySelectorAll(".host-only, .remote-only, .score-only").forEach(function (el) { el.classList.add("hidden"); });
+  document.querySelectorAll(".cam-only").forEach(function (el) { el.classList.remove("hidden"); });
+
+  var camPubClient = null, camPubStream = null, camFacing = "environment", camAudioOn = true, camLive = false;
+  async function openCamPreview() {
+    if (camPubStream) { camPubStream.getTracks().forEach(function (t) { t.stop(); }); camPubStream = null; }
+    try {
+      camPubStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: camAudioOn ? { echoCancellation: true, noiseSuppression: true } : false
+      });
+    } catch (e1) {
+      camPubStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFacing } }, audio: false });
+    }
+    var pv = $("camPreviewVideo"); pv.muted = true; pv.srcObject = camPubStream;
+    await pv.play().catch(function () {});
+    return camPubStream;
+  }
+  async function stopCamPublish() {
+    camLive = false;
+    var c = camPubClient; camPubClient = null;
+    if (c) try { await c.disconnect(); } catch (e) {}
+    if (camPubStream) { camPubStream.getTracks().forEach(function (t) { t.stop(); }); camPubStream = null; }
+    $("camPreviewVideo").srcObject = null;
+    $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面"; $("btnCamStart").className = "live";
+    $("syncPill").className = "pill sync-wait"; $("syncPill").textContent = "已停止";
+    setStatus("camPageStatus", "已停止傳送畫面。", "ok");
+  }
+  async function startCamPublish() {
+    setStatus("camPageStatus", "", "");
+    $("btnCamStart").textContent = "正在開啟相機與連線…";
+    try { await openCamPreview(); }
+    catch (e) { $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面"; setStatus("camPageStatus", "無法開啟相機，請點選「允許」相機權限。", "err"); return; }
+    try { await loadSdk(); }
+    catch (e) { $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面"; setStatus("camPageStatus", "連線程式載入失敗，請確認網路。", "err"); return; }
+
+    var tryOrder = signalIdx === 1 ? [1, 0] : [0, 1];
+    for (var idx = 0; idx < tryOrder.length; idx++) {
+      var hi = tryOrder[idx];
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: slotTitles[CAM_SLOT], host: HOSTS[hi].host });
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.vdoRoom, password: false });
+        await client.publish(camPubStream, { room: CFG.vdoRoom, streamID: CFG.camIds[CAM_SLOT], password: false, label: slotTitles[CAM_SLOT] });
+        camPubClient = client; camLive = true;
+        $("btnCamStart").textContent = "🔴 拍攝傳送中 — 點此停止";
+        $("syncPill").className = "pill sync-ok"; $("syncPill").textContent = "🟢 機位 " + CAM_SLOT + " 傳送中";
+        var pv = $("camPreviewVideo");
+        var res = pv.videoWidth ? ("（" + pv.videoWidth + "×" + pv.videoHeight + "）") : "";
+        setStatus("camPageStatus", "🟢 已傳送至導播台！" + res + " 請保持螢幕開啟。", "ok");
+        try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
+        return;
+      } catch (e) { try { await client.disconnect(); } catch (_e) {} }
+    }
+    $("btnCamStart").textContent = "🎥 開始拍攝並傳送畫面";
+    setStatus("camPageStatus", "連不上伺服器，請換個網路再試。", "err");
+  }
+  $("btnCamStart").addEventListener("click", function () { if (camLive) stopCamPublish(); else startCamPublish(); });
+  $("btnCamFlip").addEventListener("click", async function () {
+    camFacing = camFacing === "environment" ? "user" : "environment";
+    if (camLive) { await stopCamPublish(); await startCamPublish(); }
+    else { try { await openCamPreview(); } catch (e) {} }
+  });
+  $("btnCamAudio").addEventListener("click", function () {
+    camAudioOn = !camAudioOn; this.textContent = "🎤 現場收音：" + (camAudioOn ? "開" : "關");
+    if (camPubStream) camPubStream.getAudioTracks().forEach(function (t) { t.enabled = camAudioOn; });
+  });
+} else if (IS_WATCH) {
+  document.title = "📺 現場直播｜房號 " + CFG.room;
+  $("appTitle").textContent = "現場直播觀看";
+  $("watchRoomLabel").textContent = CFG.room;
+  $("syncPill").className = "pill sync-wait"; $("syncPill").textContent = "連線直播中…";
+  document.querySelectorAll(".host-only, .remote-only, .score-only").forEach(function (el) { el.classList.add("hidden"); });
+  document.querySelectorAll(".watch-only").forEach(function (el) { el.classList.remove("hidden"); });
+
+  var watchClient = null, watchRetryTimer = null, watchGotVideo = false;
+  async function startWatching() {
+    clearInterval(watchRetryTimer); watchRetryTimer = null; watchGotVideo = false;
+    if (watchClient) { try { await watchClient.disconnect(); } catch (e) {} watchClient = null; }
+    $("syncPill").className = "pill sync-wait"; $("syncPill").textContent = "連接直播中…";
+    setStatus("watchPageStatus", "正在連接房號 " + esc(CFG.room) + " 的現場直播…", "warn");
+    try { await loadSdk(); }
+    catch (e) { setStatus("watchPageStatus", "連線程式載入失敗，請按重新連線。", "err"); return; }
+
+    var tryOrder = signalIdx === 1 ? [1, 0] : [0, 1];
+    for (var idx = 0; idx < tryOrder.length; idx++) {
+      var hi = tryOrder[idx];
+      var client = new window.VDONinjaSDK({ salt: "vdo.ninja", password: false, label: "觀眾", host: HOSTS[hi].host });
+      var fallbackStream = new MediaStream();
+      client.on("track", function (e) {
+        var track = e && e.detail && e.detail.track;
+        if (!track) return;
+        var srcStream = (e.detail.streams && e.detail.streams[0]) ? e.detail.streams[0] : fallbackStream;
+        if (srcStream === fallbackStream) fallbackStream.addTrack(track);
+        var wv = $("watchVideo"); wv.srcObject = srcStream; wv.play().catch(function () {});
+        if (track.kind === "video") {
+          watchGotVideo = true; clearInterval(watchRetryTimer); watchRetryTimer = null;
+          $("syncPill").className = "pill sync-ok"; $("syncPill").textContent = "🔴 直播觀看中";
+          setStatus("watchPageStatus", "✓ 已連上現場直播！（若無聲請點上方「🔊 開啟聲音」）", "ok");
+        }
+      });
+      function tryPullProg() {
+        if (watchClient !== client || watchGotVideo) return;
+        client.view(CFG.programStreamId, { audio: true, video: true, label: "觀眾" }).catch(function () {});
+      }
+      client.on("streamAdded", tryPullProg);
+      client.on("videoaddedtoroom", tryPullProg);
+      client.on("listing", tryPullProg);
+      try {
+        await withTimeout(client.connect(), 9000);
+        await client.joinRoom({ room: CFG.vdoRoom, password: false });
+        watchClient = client;
+        setStatus("watchPageStatus", "已連上伺服器，等待導播台按下「開始分享」…", "ok");
+        tryPullProg();
+        watchRetryTimer = setInterval(tryPullProg, 4000);
+        return;
+      } catch (e) { try { await client.disconnect(); } catch (_e) {} }
+    }
+    $("syncPill").className = "pill sync-err"; $("syncPill").textContent = "連線失敗";
+    setStatus("watchPageStatus", "連不上伺服器，請按重新連線再試。", "err");
+  }
+  $("btnWatchUnmute").addEventListener("click", function () {
+    var wv = $("watchVideo"); wv.muted = !wv.muted; wv.play().catch(function () {});
+    this.textContent = wv.muted ? "🔊 開啟聲音" : "🔇 靜音";
+  });
+  $("btnWatchFullscreen").addEventListener("click", function () {
+    var wv = $("watchVideo");
+    if (wv.requestFullscreen) wv.requestFullscreen();
+    else if (wv.webkitEnterFullscreen) wv.webkitEnterFullscreen();
+  });
+  $("btnWatchReconnect").addEventListener("click", startWatching);
+  startWatching();
+}
+
+/* =========================================================
+ * 7. 16:9 Canvas 畫面合成（白底100%等高／深色透明底切換＋平滑多機轉場＋右上時鐘）
+ * ========================================================= */
+var BLUE = "#1b6fd1", DEEP = "#0d2c52", ORANGE = "#ff8a1e";
+var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+var W = 1280, H = 720;
+var currentClockStr = "--:--";
+
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawBackground(ctx) {
+  var g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#0d2c52"); g.addColorStop(0.55, "#14509e"); g.addColorStop(1, "#1b6fd1");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = "#fff";
+  for (var x = -H; x < W; x += 90) {
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 34, H);
+    ctx.lineTo(x + 34 + H, 0); ctx.lineTo(x + H, 0); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = ORANGE; ctx.fillRect(0, H - 10, W, 10);
+}
+function hasReadyVideo(v) { return !!(v && v.readyState >= 2 && v.videoWidth > 0); }
+function drawVideoCover(ctx, video) {
+  var vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return;
+  var scale = Math.max(W / vw, H / vh), dw = vw * scale, dh = vh * scale;
+  ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+function drawDiamond(ctx, cx, cy, bases, activeColor) {
+  var spots = [[cx + 24, cy + 10, 1], [cx, cy - 14, 2], [cx - 24, cy + 10, 4]];
+  spots.forEach(function (sp) {
+    ctx.save(); ctx.translate(sp[0], sp[1]); ctx.rotate(Math.PI / 4);
+    var on = (bases & sp[2]) !== 0;
+    if (on) {
+      ctx.shadowColor = activeColor; ctx.shadowBlur = 10;
+      ctx.fillStyle = activeColor; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.6;
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.strokeStyle = "rgba(255,255,255,0.82)"; ctx.lineWidth = 2.2;
+    }
+    ctx.fillRect(-11, -11, 22, 22); ctx.strokeRect(-11, -11, 22, 22);
+    ctx.restore();
+  });
+}
+
+/* 優化版計分條：白底 100% 滿高齊平（移除上方5px壓縮線），並支援一鍵切換「無白底深色透明」 */
+function drawScorebug(ctx) {
+  var colA = S.colorA || ORANGE;
+  var colB = S.colorB || BLUE;
+  var baseCol = getActiveBaseColor();
+  var isGlass = S.cardStyle === "glass";
+
+  var nameFont = "900 34px " + FONT;
+  ctx.font = nameFont;
+  var nameAW = Math.min(240, Math.max(132, ctx.measureText(S.teamA).width + 48));
+  var nameBW = Math.min(240, Math.max(132, ctx.measureText(S.teamB).width + 48));
+  var scoreW = 88;
+  var midW = S.showBases ? (S.showOuts ? 228 : 204) : 116;
+  var h = 84;
+  var w = nameAW + scoreW + midW + scoreW + nameBW;
+  var x = 36, y = H - h - 36;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  roundRect(ctx, x, y, w, h, 16);
+  ctx.fillStyle = isGlass ? "rgba(13,44,82,0.88)" : "#ffffff";
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 16); ctx.clip();
+  var cx = x;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+  // 左隊名（白底 100% 滿高 或 深色透明底）＋ 左外側 8px 隊伍色條
+  ctx.fillStyle = isGlass ? "rgba(13,44,82,0.86)" : "#ffffff";
+  ctx.fillRect(cx, y, nameAW, h);
+  ctx.fillStyle = colA; ctx.fillRect(cx, y, 8, h);
+  ctx.fillStyle = isGlass ? "#ffffff" : DEEP;
+  ctx.font = nameFont;
+  ctx.fillText(S.teamA, cx + nameAW / 2 + 4, y + h / 2 + 1, nameAW - 26);
+  cx += nameAW;
+
+  // 左隊分數（100% 滿高）
+  ctx.fillStyle = colA; ctx.fillRect(cx, y, scoreW, h);
+  ctx.fillStyle = contrastText(colA); ctx.font = "900 48px " + FONT;
+  ctx.fillText(String(S.scoreA), cx + scoreW / 2, y + h / 2 + 2, scoreW - 10);
+  cx += scoreW;
+
+  // 中間區（100% 滿高，與左右完全齊平）
+  ctx.fillStyle = DEEP; ctx.fillRect(cx, y, midW, h);
+  if (S.showBases) {
+    ctx.fillStyle = "#ffd9ae"; ctx.font = "900 27px " + FONT;
+    var periodX = S.showOuts ? cx + 46 : cx + 48;
+    ctx.fillText(S.period, periodX, y + h / 2 + (S.showOuts ? -11 : 1), 82);
+    if (S.showOuts) {
+      for (var oi = 0; oi < 2; oi++) {
+        ctx.beginPath();
+        ctx.arc(periodX - 13 + oi * 26, y + h / 2 + 21, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = S.outs > oi ? "#ff4d4f" : "rgba(255,255,255,0.25)";
+        ctx.fill();
+      }
+    }
+    drawDiamond(ctx, cx + midW - 58, y + h / 2, S.bases, baseCol);
+  } else {
+    ctx.fillStyle = "#ffd9ae"; ctx.font = "900 27px " + FONT;
+    ctx.fillText(S.period, cx + midW / 2, y + h / 2 + 1, midW - 16);
+  }
+  cx += midW;
+
+  // 右隊分數（100% 滿高）
+  ctx.fillStyle = colB; ctx.fillRect(cx, y, scoreW, h);
+  ctx.fillStyle = contrastText(colB); ctx.font = "900 48px " + FONT;
+  ctx.fillText(String(S.scoreB), cx + scoreW / 2, y + h / 2 + 2, scoreW - 10);
+  cx += scoreW;
+
+  // 右隊名（白底 100% 滿高 或 深色透明底）＋ 右外側 8px 隊伍色條
+  ctx.fillStyle = isGlass ? "rgba(13,44,82,0.86)" : "#ffffff";
+  ctx.fillRect(cx, y, nameBW, h);
+  ctx.fillStyle = colB; ctx.fillRect(cx + nameBW - 8, y, 8, h);
+  ctx.fillStyle = isGlass ? "#ffffff" : DEEP;
+  ctx.font = nameFont;
+  ctx.fillText(S.teamB, cx + nameBW / 2 - 4, y + h / 2 + 1, nameBW - 26);
+
+  // 深色透明底時加上一層極細高光外框讓字卡在草地上更立體
+  if (isGlass) {
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, 15);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.textBaseline = "alphabetic";
+  return x + w;
+}
+
+function drawStandby(ctx, now) {
+  var colA = S.colorA || ORANGE, colB = S.colorB || BLUE;
+  var cx = W / 2; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+  ctx.font = "900 78px " + FONT; ctx.fillText(S.title, cx, 248, W - 120);
+  var pulse = 0.6 + 0.4 * Math.sin(now / 400);
+  ctx.font = "700 34px " + FONT; ctx.fillStyle = "rgba(255,217,174," + pulse.toFixed(2) + ")";
+  ctx.fillText("直播即將開始", cx, 320);
+  var cardW = 780, cardH = 152, x = cx - cardW / 2, y = 378;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  roundRect(ctx, x, y, cardW, cardH, 22); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
+  ctx.save(); roundRect(ctx, x, y, cardW, cardH, 22); ctx.clip();
+  ctx.fillStyle = colA; ctx.fillRect(x, y, 12, cardH);
+  ctx.fillStyle = colB; ctx.fillRect(x + cardW - 12, y, 12, cardH);
+  ctx.restore();
+  ctx.textBaseline = "middle"; ctx.fillStyle = DEEP; ctx.font = "900 50px " + FONT;
+  ctx.fillText(S.teamA, cx - 210, y + cardH / 2 + 4, 320);
+  ctx.fillText(S.teamB, cx + 210, y + cardH / 2 + 4, 320);
+  ctx.fillStyle = ORANGE; ctx.font = "900 44px " + FONT; ctx.fillText("VS", cx, y + cardH / 2 + 4);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "700 28px " + FONT;
+  ctx.fillText(S.period + (S.banner ? "  •  " + S.banner : ""), cx, y + cardH + 56, W - 120);
+}
+
+function drawRest(ctx) {
+  var colA = S.colorA || ORANGE, colB = S.colorB || BLUE;
+  var w = 840, h = 192, x = (W - w) / 2, y = H - h - 54;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  roundRect(ctx, x, y, w, h, 22); ctx.fillStyle = "rgba(255,255,255,0.96)"; ctx.fill(); ctx.restore();
+  ctx.save(); roundRect(ctx, x, y, w, h, 22); ctx.clip();
+  ctx.fillStyle = colA; ctx.fillRect(x, y, 12, h);
+  ctx.fillStyle = colB; ctx.fillRect(x + w - 12, y, 12, h);
+  ctx.restore();
+  var cx = W / 2; ctx.textAlign = "center"; ctx.fillStyle = BLUE;
+  ctx.font = "900 36px " + FONT; ctx.fillText("中場休息", cx, y + 52);
+  ctx.textBaseline = "middle"; ctx.fillStyle = DEEP; ctx.font = "900 44px " + FONT;
+  ctx.fillText(S.teamA, cx - 255, y + 122, 290);
+  ctx.fillText(S.teamB, cx + 255, y + 122, 290);
+  ctx.font = "900 72px " + FONT;
+  ctx.fillStyle = isLightColor(colA) ? "#b87900" : colA; ctx.fillText(String(S.scoreA), cx - 56, y + 122);
+  ctx.fillStyle = DEEP; ctx.fillText(":", cx, y + 118);
+  ctx.fillStyle = isLightColor(colB) ? "#b87900" : colB; ctx.fillText(String(S.scoreB), cx + 56, y + 122);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawBanner(ctx, scorebugRight) {
+  if (!S.banner || !S.banner.trim()) return;
+  ctx.font = "700 27px " + FONT;
+  var textW = ctx.measureText(S.banner).width;
+  var maxAvail = W - scorebugRight - 56, h = 54, w, x, y;
+  if (maxAvail >= 180) { w = Math.min(maxAvail, textW + 52); x = W - w - 36; y = H - h - 48; }
+  else { w = Math.min(W - 72, textW + 52); x = W - w - 28; y = 82; }
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  roundRect(ctx, x, y, w, h, 14); ctx.fillStyle = "rgba(13,44,82,0.92)"; ctx.fill(); ctx.restore();
+  ctx.fillStyle = getActiveBaseColor(); ctx.fillRect(x, y + 12, 6, h - 24);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(S.banner, x + w / 2 + 4, y + h / 2 + 1, w - 40);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawClockChip(ctx) {
+  var w = 112, h = 44, x = W - w - 28, y = 24;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "rgba(13,44,82,0.88)"; ctx.fill(); ctx.restore();
+  ctx.fillStyle = ORANGE; ctx.fillRect(x + w - 6, y + 10, 6, h - 20);
+  ctx.fillStyle = "#fff"; ctx.font = "900 26px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(currentClockStr, x + (w - 4) / 2, y + h / 2 + 1); ctx.textBaseline = "alphabetic";
+  return x;
+}
+function drawLiveBug(ctx, now, rightLimit) {
+  var label = publishLive ? "LIVE" : "REC";
+  var w = 118, h = 44, x = (rightLimit ? rightLimit - 10 : W - 28) - w, y = 24;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "#e53935"; ctx.fill(); ctx.restore();
+  var pulse = 0.55 + 0.45 * Math.sin(now / 320);
+  ctx.beginPath(); ctx.arc(x + 26, y + h / 2, 8, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255," + pulse.toFixed(2) + ")"; ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "900 26px " + FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(label, x + 44, y + h / 2 + 1); ctx.textBaseline = "alphabetic";
+}
+function drawTitleChip(ctx) {
+  if (!S.title || !S.title.trim()) return;
+  ctx.font = "700 24px " + FONT;
+  var maxW = (publishLive || recording) ? (W - 310) : (W - 190);
+  var w = Math.min(maxW, ctx.measureText(S.title).width + 44), h = 44, x = 28, y = 24;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  roundRect(ctx, x, y, w, h, 12); ctx.fillStyle = "rgba(13,44,82,0.88)"; ctx.fill(); ctx.restore();
+  ctx.fillStyle = ORANGE; ctx.fillRect(x, y + 10, 6, h - 20);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(S.title, x + 22, y + h / 2 + 1, w - 34); ctx.textBaseline = "alphabetic";
+}
+
+function drawActiveProgramVideo(ctx, now) {
+  var curV = getCamVideoEl(activeCam);
+  var prevV = prevCam ? getCamVideoEl(prevCam) : null;
+  var curReady = hasReadyVideo(curV);
+  var prevReady = hasReadyVideo(prevV);
+  var dur = 260;
+  var alpha = (transitionStart > 0 && useFadeTransition) ? Math.min(1, (now - transitionStart) / dur) : 1;
+  if (alpha >= 1) { prevCam = null; transitionStart = 0; }
+
+  if (alpha < 1 && prevReady && curReady) {
+    drawVideoCover(ctx, prevV);
+    ctx.save(); ctx.globalAlpha = alpha; drawVideoCover(ctx, curV); ctx.restore();
+    return true;
+  }
+  if (curReady) { drawVideoCover(ctx, curV); return true; }
+  return false;
+}
+
+function renderFrame() {
+  var canvas = $("program");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var now = Date.now();
+
+  if (S.scene === "standby") {
+    drawBackground(ctx);
+    var curV = getCamVideoEl(activeCam);
+    if (hasReadyVideo(curV)) {
+      ctx.save(); ctx.globalAlpha = 0.35; drawVideoCover(ctx, curV); ctx.restore();
+      ctx.fillStyle = "rgba(13,44,82,0.45)"; ctx.fillRect(0, 0, W, H);
+    }
+    drawStandby(ctx, now);
+  } else {
+    var drew = drawActiveProgramVideo(ctx, now);
+    if (!drew) {
+      drawBackground(ctx);
+      ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.font = "700 34px " + FONT; ctx.fillText("等待機位畫面…", W / 2, H / 2 - 12);
+      ctx.font = "500 24px " + FONT; ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.fillText("照下方步驟 1 掃碼連接機位 1／2／3，即可在此導播切畫面", W / 2, H / 2 + 40);
+    }
+    drawTitleChip(ctx);
+    if (S.scene === "halftime") {
+      drawRest(ctx);
+    } else {
+      var rightEdge = drawScorebug(ctx);
+      drawBanner(ctx, rightEdge);
+    }
+  }
+  var clockLeft = drawClockChip(ctx);
+  if (publishLive || recording) drawLiveBug(ctx, now, clockLeft);
+}
+
+function startCanvasRenderer() {
+  if (!IS_HOST) return;
+  var lastFrameTs = 0;
+  function rafLoop() { requestAnimationFrame(rafLoop); lastFrameTs = Date.now(); renderFrame(); }
+  requestAnimationFrame(rafLoop);
+  try {
+    var blob = new Blob(["setInterval(function(){ postMessage(1); }, 33);"], { type: "application/javascript" });
+    var bgWorker = new Worker(URL.createObjectURL(blob));
+    bgWorker.onmessage = function () { if (document.hidden || Date.now() - lastFrameTs > 60) renderFrame(); };
+  } catch (e) {
+    setInterval(function () { if (document.hidden) renderFrame(); }, 50);
+  }
+}
+
+function tickClock() {
+  var d = new Date();
+  currentClockStr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  $("nowClock").textContent = currentClockStr;
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* 啟動流程 */
+if (IS_HOST || IS_REMOTE) {
+  renderAllUI();
+  initBroadcastChannel();
+  startCanvasRenderer();
+  startSyncEngine();
+}
+</script>
+</body>
+</html>
